@@ -63,6 +63,9 @@ bun run docs:update
     ```js
     const url = global.API('waifu', '/images', { SortBy: 'Random', IncludedTags: 'waifu' });
     ```
+- **Zapo Protocol & MCP Guidelines:**
+  - Always consult and query Zapo documentation via MCP (`tools.zapo.query_docs_filesystem_zapo`) for any WhatsApp message handling, media streaming/sending, client methods, connection lifecycle, and event behaviors.
+  - Follow official zapo patterns (e.g. `client.message.send`, typed payloads, stream-first media).
 - **Environment (`.env`):**
   - Bun natively loads `.env` into `process.env`.
   - Key vars: `SESSION_DIR` (default `session_auth`), `OWNER_NUMBER` (comma-separated digits), `DB_DRIVER` (`sqlite` default), `COMMAND_COOLDOWN_MS` (default 1500).
