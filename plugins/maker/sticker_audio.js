@@ -269,9 +269,6 @@ const handler = async (m, extra) => {
 
   // 1. Jika ini command langsung (e.g. .s2, .sticker2)
   if (extra.command && handler.command.includes(extra.command.toLowerCase())) {
-    if (typeof m.react === 'function') {
-      m.react('👌').catch(() => {});
-    }
     await convertToAudioSticker(client, m, `${usedPrefix}${command}`);
     return true;
   }
@@ -286,6 +283,9 @@ const handler = async (m, extra) => {
   if (!isAudio) return false;
 
   session.processing = true;
+  if (typeof m.react === 'function') {
+    m.react('⏳').catch(() => {});
+  }
   try {
     const audioBuffer = await source.download?.();
     if (!audioBuffer?.length) throw new Error('Audio tidak berhasil diunduh.');
@@ -297,6 +297,9 @@ const handler = async (m, extra) => {
       session.isAnimated
     );
     sessions.delete(key);
+    if (typeof m.react === 'function') {
+      m.react('✅').catch(() => {});
+    }
     return true;
   } catch (error) {
     session.processing = false;
