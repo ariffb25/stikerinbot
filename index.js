@@ -882,7 +882,8 @@ async function connectToWhatsApp() {
     client.on('group', async (event) => {
         try {
             const botSettings = getBotSettings();
-            if (!botSettings.publicMode || !botSettings.groupMode) return;
+            const isWhitelistedGroup = Array.isArray(botSettings.whitelistGroups) && botSettings.whitelistGroups.includes(event.groupJid);
+            if ((!botSettings.publicMode && !isWhitelistedGroup) || !botSettings.groupMode) return;
 
             if (!event.groupJid || !event.participants?.length) return;
             const chatJid = event.groupJid;
@@ -1051,6 +1052,16 @@ async function connectToWhatsApp() {
         const myLid = client.user?.lid || '';
         const senderNumber = sender.split('@')[0].split(':')[0];
 
+        // ─── PENGATURAN MODE BOT (PUBLIC / SELF & GROUP ACCESS) ────────────────
+        const botSettings = getBotSettings();
+        const isWhitelistedGroup = m.isGroup && Array.isArray(botSettings.whitelistGroups) && botSettings.whitelistGroups.includes(m.chat);
+
+        // Jika mode self (publicMode = false), periksa apakah grup masuk dalam whitelist
+        if (!isOwner) {
+            if (!botSettings.publicMode && !isWhitelistedGroup) return;
+            if (m.isGroup && !botSettings.groupMode) return;
+        }
+
         // ─── Rich Reply (Tombol/List native flow) Intercept ───────────────────
         if (m.richReply) {
             const richHandler = getRichHandler(m.richReply.id);
@@ -1148,8 +1159,6 @@ async function connectToWhatsApp() {
         const realPhone = m.realPhone || resolvePhoneNumberFromMsg(rawMsg, client) || senderJid.split('@')[0].split(':')[0];
         const isOwner = m.isOwner;
 
-        // ─── PENGATURAN MODE BOT (PUBLIC / SELF & GROUP ACCESS) ────────────────
-        const botSettings = getBotSettings();
         // Auto-Read Message (Centang Biru) jika fitur autoReadMessage aktif
         if (botSettings.autoReadMessage && !rawMsg.key.fromMe && rawMsg.key.id && m.chat !== 'status@broadcast') {
             try {
@@ -1159,14 +1168,6 @@ async function connectToWhatsApp() {
                     type: 'read'
                 }).catch(() => {});
             } catch (e) {}
-        }
-
-        if (!isOwner) {
-            // Jika mode self (publicMode = false), abaikan semua pengguna lain
-            if (!botSettings.publicMode) return;
-
-            // Jika mode grup nonaktif (groupMode = false), abaikan perintah di dalam grup
-            if (m.isGroup && !botSettings.groupMode) return;
         }
 
         const reply = m.reply;

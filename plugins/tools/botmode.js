@@ -27,13 +27,62 @@ const handler = async (m, { client, text, args, command, isOwner, reply }) => {
     if (cmd === 'public') {
         if (!isOwner) return reply('⛔ Hanya Owner bot yang dapat mengubah mode publik!');
         updateSettingsFn({ publicMode: true });
-        return reply('🌍 *MODE BOT: PUBLIK (ON)*\nBot sekarang dapat diakses dan digunakan oleh semua pengguna.');
+        return reply('🌍 *MODE BOT: PUBLIK*\nBot sekarang dapat diakses dan digunakan oleh semua pengguna.');
     }
 
     if (cmd === 'self') {
         if (!isOwner) return reply('⛔ Hanya Owner bot yang dapat mengubah mode self!');
         updateSettingsFn({ publicMode: false });
-        return reply('🔏 *MODE BOT: SELF (OFF)*\nBot sekarang hanya dapat digunakan oleh nomor bot/Owner itu sendiri.');
+        return reply('🔏 *MODE BOT: SELF*\nBot sekarang hanya dapat digunakan oleh nomor bot/Owner itu sendiri.');
+    }
+
+    // ─── COMMAND: .whitelist / .wl ──────────────────────────────────────────
+    if (cmd === 'whitelist' || cmd === 'wl') {
+        if (!isOwner) return reply('⛔ Hanya Owner bot yang dapat mengatur whitelist grup!');
+
+        const subCmd = (args[0] || '').toLowerCase();
+        const currentSettings = getSettingsFn();
+        const currentWl = Array.isArray(currentSettings.whitelistGroups) ? [...currentSettings.whitelistGroups] : [];
+
+        // 1. Tambah grup ke whitelist: .whitelist add [jid]
+        if (subCmd === 'add' || subCmd === '+') {
+            const rawTarget = args[1] || (m.isGroup ? m.chat : null);
+            const targetJid = rawTarget && !rawTarget.includes('@') ? `${rawTarget}@g.us` : rawTarget;
+            if (!targetJid || !targetJid.endsWith('@g.us')) {
+                return reply('⚠️ Masukkan JID grup atau jalankan perintah ini langsung di dalam grup target!\n\n_Contoh: .whitelist add_ atau _.whitelist add 1203630xxx@g.us_');
+            }
+            if (currentWl.includes(targetJid)) {
+                return reply('ℹ️ Grup ini sudah ada dalam daftar whitelist.');
+            }
+            currentWl.push(targetJid);
+            updateSettingsFn({ whitelistGroups: currentWl });
+            return reply(`✅ *GRUP DITAMBAHKAN KE WHITELIST*\n\n• Target: \`${targetJid}\`\n\n_Grup ini sekarang dapat menggunakan bot meskipun bot berada dalam mode Self._`);
+        }
+
+        // 2. Hapus grup dari whitelist: .whitelist del [jid]
+        if (subCmd === 'del' || subCmd === 'remove' || subCmd === '-') {
+            const rawTarget = args[1] || (m.isGroup ? m.chat : null);
+            const targetJid = rawTarget && !rawTarget.includes('@') ? `${rawTarget}@g.us` : rawTarget;
+            if (!targetJid || !targetJid.endsWith('@g.us')) {
+                return reply('⚠️ Masukkan JID grup atau jalankan perintah ini langsung di dalam grup target!');
+            }
+            if (!currentWl.includes(targetJid)) {
+                return reply('ℹ️ Grup ini tidak ditemukan dalam daftar whitelist.');
+            }
+            const updated = currentWl.filter(id => id !== targetJid);
+            updateSettingsFn({ whitelistGroups: updated });
+            return reply(`🗑️ *GRUP DIHAPUS DARI WHITELIST*\n\n• Target: \`${targetJid}\`\n\n_Grup ini tidak lagi dapat menggunakan bot saat mode Self._`);
+        }
+
+        // 3. Daftar whitelist grup: .whitelist list
+        let txt = `📋 *DAFTAR GRUP WHITELIST*\n_(Dapat menggunakan bot saat mode Self)_\n\n`;
+        if (currentWl.length === 0) {
+            txt += `_Belum ada grup yang dimasukkan ke whitelist._\n\n`;
+        } else {
+            txt += currentWl.map((jid, i) => `${i + 1}. \`${jid}\``).join('\n') + `\n\n`;
+        }
+        txt += `_Gunakan:_ \n• *.whitelist add* (di grup) untuk menambahkan\n• *.whitelist del* (di grup) untuk menghapus`;
+        return reply(txt);
     }
 
     // ─── COMMAND: .on / .off ───────────────────────────────────────────────────
@@ -100,8 +149,10 @@ const handler = async (m, { client, text, args, command, isOwner, reply }) => {
 • Auto-Read SW   : *${s.autoReadStatus ? '👁️ Aktif' : '❌ Nonaktif'}*
 • Auto-Read CH   : *${s.autoReadMessage ? '📩 Aktif' : '❌ Nonaktif'}*
 • Anti-Call      : *${s.antiCall ? '🛡️ Aktif' : '❌ Nonaktif'}*
+• Whitelist Grup : *${(s.whitelistGroups || []).length} Grup*
 
 _Perintah Pengaturan (Khusus Owner):_
+• *.whitelist add* / *.whitelist del* / *.whitelist list*
 • *.on grup* / *.off grup*
 • *.on bot* / *.off bot*
 • *.on status* / *.off status*
@@ -111,8 +162,8 @@ _Perintah Pengaturan (Khusus Owner):_
     await reply(statusTxt);
 };
 
-handler.command = ['botmode', 'mode', 'self', 'public', 'statusbot', 'anticall'];
-handler.help = ['mode <self/public>'];
+handler.command = ['botmode', 'mode', 'self', 'public', 'statusbot', 'anticall', 'whitelist', 'wl'];
+handler.help = ['mode <self/public>', 'whitelist <add/del/list>'];
 handler.tags = ['tools'];
 handler.limit = false;
 handler.desc = 'Pengaturan mode bot (grup, publik, autoread, anticall)';
