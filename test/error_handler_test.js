@@ -35,3 +35,47 @@ test('handlePluginError sends friendly message to regular user and notifies owne
   expect(ownerMessage.content.text).toContain('testcmd');
   expect(ownerMessage.content.text).toContain('Budi');
 });
+
+test('plugin reaction handles warning response as ❌ instead of ✅', async () => {
+  const { handlePluginMessage, loadPlugins } = await import('../lib/plugin_manager.js');
+  await loadPlugins();
+  
+  let reactions = [];
+  let replies = [];
+
+  const fakeMsg = {
+    chat: '12345@g.us',
+    sender: '628111111111@s.whatsapp.net',
+    cleanText: '.s',
+    text: '.s',
+    name: 'Agung',
+    isGroup: true,
+    isOwner: false,
+    reply: async (txt) => {
+      replies.push(txt);
+      return { id: 'M_REPLY' };
+    },
+    react: async (emoji) => {
+      reactions.push(emoji);
+      return { id: 'M_REACT' };
+    }
+  };
+
+  const handled = await handlePluginMessage(fakeMsg, {
+    client: {
+      user: { id: '628000000000@s.whatsapp.net' },
+      reply: fakeMsg.reply
+    },
+    from: fakeMsg.chat,
+    isOwner: false,
+    reply: fakeMsg.reply
+  });
+
+  expect(handled).toBe(true);
+  expect(replies.length).toBeGreaterThan(0);
+  expect(replies[0]).toContain('⚠️ Kirim foto/video');
+  expect(reactions).toContain('⏳');
+  expect(reactions).toContain('❌');
+  expect(reactions).not.toContain('✅');
+});
+
