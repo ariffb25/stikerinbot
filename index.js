@@ -1053,6 +1053,7 @@ async function connectToWhatsApp() {
         const senderNumber = sender.split('@')[0].split(':')[0];
 
         // ─── PENGATURAN MODE BOT (PUBLIC / SELF & GROUP ACCESS) ────────────────
+        const isOwner = Boolean(m.isOwner);
         const botSettings = getBotSettings();
         const isWhitelistedGroup = m.isGroup && Array.isArray(botSettings.whitelistGroups) && botSettings.whitelistGroups.includes(m.chat);
 
@@ -1157,7 +1158,6 @@ async function connectToWhatsApp() {
 
         const senderJid = m.sender || rawMsg.key.participant || rawMsg.key.remoteJid || '';
         const realPhone = m.realPhone || resolvePhoneNumberFromMsg(rawMsg, client) || senderJid.split('@')[0].split(':')[0];
-        const isOwner = m.isOwner;
 
         // Auto-Read Message (Centang Biru) jika fitur autoReadMessage aktif
         if (botSettings.autoReadMessage && !rawMsg.key.fromMe && rawMsg.key.id && m.chat !== 'status@broadcast') {
