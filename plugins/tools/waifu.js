@@ -1,6 +1,5 @@
 import axios from 'axios';
-
-const BASE_URL = 'https://api.waifu.best';
+import '../../lib/config.js';
 
 let tagCache = null;
 let lastTagFetch = 0;
@@ -11,7 +10,8 @@ async function getAvailableTags() {
         return tagCache;
     }
     try {
-        const res = await axios.get(`${BASE_URL}/tags`, { timeout: 10000 });
+        const url = global.API('waifu', '/tags');
+        const res = await axios.get(url, { timeout: 10000 });
         if (res.data?.items) {
             tagCache = res.data.items;
             lastTagFetch = now;
@@ -59,21 +59,19 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
         }
     }
 
-    const params = {
+    const query = {
         PageSize: 1,
         SortBy: 'Random',
         IsNsfw: isNsfw ? 'True' : 'False'
     };
 
     if (targetTag) {
-        params.IncludedTags = targetTag;
+        query.IncludedTags = targetTag;
     }
 
     try {
-        const res = await axios.get(`${BASE_URL}/images`, {
-            params,
-            timeout: 15000
-        });
+        const url = global.API('waifu', '/images', query);
+        const res = await axios.get(url, { timeout: 15000 });
 
         const items = res.data?.items;
         if (!items || !items.length) {

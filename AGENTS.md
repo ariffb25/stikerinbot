@@ -52,6 +52,17 @@ bun run docs:update
   - Removed external commercial API dependencies (`api.zansxart.me`, limit quotas, rent, VIP/premium). See `deleted.md`.
   - Use local utilities, scrapers, or free endpoints only. Do not reintroduce paid third-party API dependencies or limit counters.
   - EXP gamification (`user.exp`, `user.level`), daily claim, profile, and leaderboard are maintained in `global.db`.
+- **API Builder Standard (`global.API` & `global.APIs`):**
+  - Always register external REST API providers in `global.APIs` (`lib/config.js`), e.g.:
+    ```js
+    global.APIs = {
+      waifu: 'https://api.waifu.best'
+    };
+    ```
+  - Always build endpoints with `global.API(name, path, query, apikeyqueryname)` or `requestApi()` (`lib/api_client.js`) instead of hardcoded URL strings:
+    ```js
+    const url = global.API('waifu', '/images', { SortBy: 'Random', IncludedTags: 'waifu' });
+    ```
 - **Environment (`.env`):**
   - Bun natively loads `.env` into `process.env`.
   - Key vars: `SESSION_DIR` (default `session_auth`), `OWNER_NUMBER` (comma-separated digits), `DB_DRIVER` (`sqlite` default), `COMMAND_COOLDOWN_MS` (default 1500).
