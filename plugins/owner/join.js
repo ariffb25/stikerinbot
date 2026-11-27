@@ -14,12 +14,11 @@ const handler = async (m, { client, text, isOwner, reply }) => {
 
     const inviteCode = match[1];
 
-    try {
-        if (!client?.group?.joinGroupViaInvite) {
-            return reply('❌ Fitur join grup tidak didukung oleh instance client ini.');
-        }
+    if (!client?.group?.joinGroupViaInvite) {
+        return reply('❌ Fitur join grup tidak didukung oleh instance client ini.');
+    }
 
-        const res = await client.group.joinGroupViaInvite(inviteCode);
+    const res = await client.group.joinGroupViaInvite(inviteCode);
         const groupJid = res?.jid || res?.id || (typeof res === 'string' ? res : '');
 
         if (!groupJid) {
@@ -39,11 +38,6 @@ const handler = async (m, { client, text, isOwner, reply }) => {
                 text: `👋 *Halo semuanya!*\n\nBot telah berhasil bergabung ke dalam grup.\nKetik *.menu* untuk melihat daftar fitur yang tersedia.`
             });
         } catch (e) {}
-
-    } catch (err) {
-        console.error('[Join Group Error]', err);
-        await reply(`❌ Gagal masuk grup: ${err.message || 'Link invite mungkin sudah di-reset atau bot telah di-kick.'}`);
-    }
 };
 
 handler.command = ['join', 'joingc', 'masuk'];

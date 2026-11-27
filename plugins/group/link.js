@@ -33,7 +33,7 @@ _Silakan bergabung ke salah satu grup di atas!_`;
         if (err.message?.includes('not-authorized') || err.message?.includes('admin') || err.message?.includes('403') || err.message?.includes('401')) {
             return reply('❌ Bot *bukan Admin* di grup ini! Jadikan bot sebagai admin terlebih dahulu untuk mengambil link grup.');
         }
-        await reply(`❌ Gagal mengambil tautan grup: ${err.message}`);
+        throw err;
     }
 };
 

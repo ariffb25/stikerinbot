@@ -12,13 +12,8 @@ const handler = async (m, { client, text, reply }) => {
         return reply('⚠️ Teks bio terlalu panjang! WhatsApp membatasi status bio maksimal 139 karakter.');
     }
 
-    try {
-        await client.profile.setStatus(statusText);
-        return reply(`✅ *Bio berhasil diubah menjadi:*\n"${statusText}"`);
-    } catch (err) {
-        console.error('[SetBio Error]', err);
-        return reply(`❌ Gagal mengubah bio: ${err.message || err}`);
-    }
+    await client.profile.setStatus(statusText);
+    return reply(`✅ *Bio berhasil diubah menjadi:*\n"${statusText}"`);
 };
 
 handler.help = ['setbio <teks>'];

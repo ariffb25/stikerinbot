@@ -14,19 +14,14 @@ const handler = async (m, { client, from, reply }) => {
         return reply('⚠️ Kirim foto/video (maks 14s) dengan caption *.s* atau reply media dengan *.s*');
     }
 
-    try {
-        const buffer = await q.download();
-        if (actualType === 'sticker') {
-            const exifBuffer = await addExif(buffer, "AMBATRON");
-            await client.sendMessage(from, { sticker: exifBuffer }, { quoted: { key: m.key } });
-        } else {
-            const webpBuffer = await convertToWebp(buffer, actualType);
-            const exifBuffer = await addExif(webpBuffer, "AMBATRON");
-            await client.sendMessage(from, { sticker: exifBuffer }, { quoted: { key: m.key } });
-        }
-    } catch (err) {
-        console.error('[Sticker Error]', err);
-        await reply(`❌ Gagal membuat sticker: ${err.message}`);
+    const buffer = await q.download();
+    if (actualType === 'sticker') {
+        const exifBuffer = await addExif(buffer, "AMBATRON");
+        await client.sendMessage(from, { sticker: exifBuffer }, { quoted: { key: m.key } });
+    } else {
+        const webpBuffer = await convertToWebp(buffer, actualType);
+        const exifBuffer = await addExif(webpBuffer, "AMBATRON");
+        await client.sendMessage(from, { sticker: exifBuffer }, { quoted: { key: m.key } });
     }
 };
 

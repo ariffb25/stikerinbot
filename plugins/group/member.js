@@ -39,12 +39,7 @@ const handler = async (m, { client, args, command, reply }) => {
                     return reply(`ℹ️ *+${n}* sudah berada di dalam grup ini.`);
                 }
 
-                let results;
-                try {
-                    results = await client.group.addParticipants(m.chat, [target]);
-                } catch (addErr) {
-                    return reply(`❌ Gagal menambahkan *+${n}*: ${addErr.message || addErr}`);
-                }
+                const results = await client.group.addParticipants(m.chat, [target]);
 
                 const res = Array.isArray(results) && results.length > 0 ? results[0] : null;
                 const statusCode = res ? Number(res.code || (res.status === 'ok' ? 200 : 400)) : 200;
@@ -100,14 +95,14 @@ const handler = async (m, { client, args, command, reply }) => {
                 }
 
                 if (statusCode === 401) {
-                    return reply(`❌ Gagal menambahkan *+${n}*: Nomor tersebut memblokir bot atau akun bot tidak diizinkan menambahkan.`);
+                    return reply(`⚠️ Tidak dapat menambahkan *+${n}*. Pengguna memblokir bot atau setelan privasi membatasi undangan.`);
                 }
 
                 if (statusCode === 400) {
-                    return reply(`❌ Gagal menambahkan *+${n}*: Nomor tidak valid atau belum terdaftar di WhatsApp.`);
+                    return reply(`⚠️ Nomor *+${n}* tidak valid atau belum terdaftar di WhatsApp.`);
                 }
 
-                return reply(`❌ Gagal menambahkan *+${n}* (Status server WhatsApp: ${statusCode}).`);
+                throw new Error(`Gagal menambahkan +${n} (WhatsApp status code: ${statusCode})`);
             }
 
             case 'kick':
@@ -119,7 +114,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.removeParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    return reply(`❌ Gagal mengeluarkan *+${targetNum}* (Status WhatsApp: ${result.code || result.status}).`);
+                    throw new Error(`Gagal mengeluarkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
                 return reply(`✅ *+${targetNum}* telah dikeluarkan dari grup.`);
@@ -134,7 +129,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.promoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    return reply(`❌ Gagal menaikkan *+${targetNum}* (Status WhatsApp: ${result.code || result.status}).`);
+                    throw new Error(`Gagal menaikkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
                 return reply(`👑 *+${targetNum}* sekarang menjadi Admin grup.`);
@@ -149,7 +144,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.demoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    return reply(`❌ Gagal menurunkan *+${targetNum}* (Status WhatsApp: ${result.code || result.status}).`);
+                    throw new Error(`Gagal menurunkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
                 return reply(`⬇️ *+${targetNum}* tidak lagi menjadi Admin grup.`);
@@ -157,7 +152,7 @@ const handler = async (m, { client, args, command, reply }) => {
         }
     } catch (e) {
         console.error('[Group Member Error]', e);
-        return reply(`❌ Gagal: ${e.message || e}`);
+        throw e;
     }
 };
 

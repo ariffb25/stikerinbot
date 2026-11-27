@@ -33,8 +33,7 @@ async function toSquareJpeg(buffer) {
 const handler = async (m, { client, command, reply }) => {
     const cmd = (command || '').toLowerCase();
 
-    try {
-        if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
+    if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
             await client.profile.deleteProfilePicture();
             return reply('✅ *Foto profil berhasil dihapus!* (Kembali ke avatar default).');
         }
@@ -50,12 +49,7 @@ const handler = async (m, { client, command, reply }) => {
 
         await reply('⏳ Sedang memproses dan memperbarui foto profil...');
 
-        let mediaBuf;
-        try {
-            mediaBuf = await targetMsg.download();
-        } catch (e) {
-            return reply(`❌ Gagal mengunduh gambar: ${e.message}`);
-        }
+        let mediaBuf = await targetMsg.download();
 
         if (!mediaBuf || !mediaBuf.length) {
             return reply('❌ Gagal memuat buffer gambar media.');
@@ -65,10 +59,6 @@ const handler = async (m, { client, command, reply }) => {
         const picId = await client.profile.setProfilePicture(new Uint8Array(jpegBuf));
 
         return reply(`✅ *Foto profil berhasil diperbarui!*${picId ? `\n• Picture ID: ${picId}` : ''}`);
-    } catch (err) {
-        console.error('[SetPP Error]', err);
-        return reply(`❌ Gagal: ${err.message || err}`);
-    }
 };
 
 handler.help = ['setpp', 'delpp'];

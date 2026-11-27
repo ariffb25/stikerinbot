@@ -74,7 +74,7 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
         await createJadiBotSession(client, msg, targetNumber, mode);
     } catch (err) {
         console.error('[JadiBot Start Error]', err);
-        await reply(`❌ Gagal memulai sesi jadibot: ${err.message}`);
+        throw err;
     }
 };
 

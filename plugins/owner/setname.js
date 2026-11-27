@@ -12,18 +12,13 @@ const handler = async (m, { client, text, reply }) => {
         return reply('⚠️ Nama tampilan terlalu panjang! Maksimal 25 karakter.');
     }
 
-    try {
-        await client.profile.setPushName(name);
+    await client.profile.setPushName(name);
 
-        if (client.user) {
-            client.user.name = name;
-        }
-
-        return reply(`✅ *Nama tampilan berhasil diubah menjadi:* *${name}*`);
-    } catch (err) {
-        console.error('[SetName Error]', err);
-        return reply(`❌ Gagal mengubah nama tampilan: ${err.message || err}`);
+    if (client.user) {
+        client.user.name = name;
     }
+
+    return reply(`✅ *Nama tampilan berhasil diubah menjadi:* *${name}*`);
 };
 
 handler.help = ['setname <nama>'];

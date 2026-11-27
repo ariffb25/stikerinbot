@@ -111,7 +111,7 @@ const handler = async (m, { client, args, command, reply, isOwner }) => {
         }
     } catch (err) {
         console.error('[Group Approval Error]', err);
-        return reply(`❌ Gagal memproses persetujuan anggota: ${err.message || err}`);
+        throw err;
     }
 };
 

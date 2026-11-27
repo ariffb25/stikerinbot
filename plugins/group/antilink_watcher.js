@@ -50,6 +50,7 @@ const handler = async (m, { client, reply }) => {
         return true;
     } catch (e) {
         console.error('[Anti-Link] gagal hapus pesan:', e.message);
+        return false;
     }
 
     return false;

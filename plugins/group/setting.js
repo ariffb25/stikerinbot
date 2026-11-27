@@ -47,7 +47,7 @@ const handler = async (m, { client, command, reply }) => {
         }
     } catch (e) {
         console.error('[Group Setting Error]', e);
-        return reply(`❌ Gagal: ${e.message || e}`);
+        throw e;
     }
 };
 

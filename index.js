@@ -15,7 +15,7 @@ import qrcode from 'qrcode-terminal';
 
 import { resolvePhoneNumberFromMsg, resolvePhoneNumberFromLid } from './lib/lid_helper.js';
 import { restoreClonedSessions } from './lib/jadibot_zapo.js';
-import { loadPlugins, startPluginWatcher, handlePluginMessage } from './lib/plugin_manager.js';
+import { loadPlugins, startPluginWatcher, handlePluginMessage, getLoadedPlugins } from './lib/plugin_manager.js';
 import { smsg } from './lib/simple.js';
 import { getRichHandler } from './lib/rich_handler.js';
 import { handleDeadPlayerChat, restoreWwGames } from './lib/werewolf.js';
@@ -590,6 +590,8 @@ async function connectToWhatsApp() {
     client = new WaClient({
         store,
         sessionId: authDir,
+        version: async () => (await fetchLatestWaWebVersion()).version,
+        recoverFromClientTooOld: true,
         connectTimeoutMs: 30000,
         nodeQueryTimeoutMs: 30000,
         deviceBrowser: 'Safari',
@@ -766,6 +768,11 @@ async function connectToWhatsApp() {
             }, 3000);
         } else if (event.status === 'close') {
             logger.warn('CONNECT', `Koneksi terputus: ${event.reason || 'Closed'}`);
+            if (event.reason === 'failure_client_too_old') {
+                logger.info('CONNECT', 'Mendeteksi client_too_old, menjalankan auto-recover...');
+                await client.runClientTooOldRecover().catch((e) => console.error('[AutoRecover Error]', e.message || e));
+                return;
+            }
             const shouldReconnect = event.reason !== 'loggedOut' && event.reason !== 'loggedOutElsewhere';
             if (shouldReconnect) {
                 setTimeout(() => {
@@ -1064,8 +1071,20 @@ async function connectToWhatsApp() {
 
         const isCommand = Boolean(m.richReply) || cleanText.startsWith('.') || cleanText.startsWith('!') || cleanText.startsWith('/') || cleanText.startsWith('#') || cleanText.startsWith('$') || cleanText.startsWith('>') || /https?:\/\/[^\s]+/i.test(cleanText);
 
-        // Hanya skip pesan bot sendiri jika BUKAN command / link dari Owner
-        if (!isCommand && (sender === myJid || sender === myLid || (myNumber && senderNumber === myNumber))) {
+        // Cek apakah pesan ini bagian dari session interaktif plugin (misal kirim VN untuk stiker audio saat mode self)
+        let isPluginSession = false;
+        try {
+            const loaded = getLoadedPlugins();
+            for (const p of loaded) {
+                if (typeof p.hasActiveSession === 'function' && p.hasActiveSession(m)) {
+                    isPluginSession = true;
+                    break;
+                }
+            }
+        } catch (_) {}
+
+        // Hanya skip pesan bot sendiri jika BUKAN command / link dari Owner / session interaktif aktif
+        if (!isCommand && !isPluginSession && (sender === myJid || sender === myLid || (myNumber && senderNumber === myNumber))) {
             return;
         }
 

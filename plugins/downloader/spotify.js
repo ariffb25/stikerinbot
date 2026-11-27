@@ -42,7 +42,7 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
     } catch (err) {
         console.error('[Spotify Downloader Error]', err.message);
         if (m.react) await m.react('❌');
-        await reply(`❌ ${err.message || 'Gagal mengunduh lagu dari Spotify.'}`);
+        throw err;
     }
 };
 

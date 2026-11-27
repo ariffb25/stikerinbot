@@ -9,12 +9,7 @@ const handler = async (m, { client, text, args, command, reply }) => {
 
     // ── groupinfo bisa diakses semua anggota ─────────────────────────────────
     if (cmd === 'groupinfo' || cmd === 'infogc' || cmd === 'gcinfo') {
-        let access;
-        try {
-            access = await resolveGroupAccess(client, m);
-        } catch (e) {
-            return reply(`❌ Gagal mengambil info grup: ${e.message}`);
-        }
+        const access = await resolveGroupAccess(client, m);
         const { meta } = access;
         const admins = (meta.participants || []).filter(p => p.isAdmin || p.isSuperAdmin || p.admin === 'admin' || p.admin === 'superadmin');
         const info =
@@ -100,7 +95,7 @@ const handler = async (m, { client, text, args, command, reply }) => {
         }
     } catch (e) {
         console.error('[Group Info Error]', e);
-        return reply(`❌ Gagal: ${e.message || e}`);
+        throw e;
     }
 };
 

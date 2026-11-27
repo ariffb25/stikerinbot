@@ -1,6 +1,5 @@
 const handler = async (m, { client, text, command, reply }) => {
-    try {
-        const targetMsg = m.quoted ? m.quoted : m;
+    const targetMsg = m.quoted ? m.quoted : m;
         const mtype = targetMsg.mtype || '';
         const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
         const isVideo = mtype === 'videoMessage' || targetMsg.msg?.mimetype?.startsWith('video/');
@@ -18,12 +17,7 @@ const handler = async (m, { client, text, command, reply }) => {
 
         if (isImage || isVideo || isAudio) {
             await reply('⏳ Mengunduh media dan mengunggah status WhatsApp...');
-            let mediaBuf;
-            try {
-                mediaBuf = await targetMsg.download();
-            } catch (e) {
-                return reply(`❌ Gagal mengunduh media: ${e.message}`);
-            }
+            const mediaBuf = await targetMsg.download();
 
             if (!mediaBuf || !mediaBuf.length) {
                 return reply('❌ Buffer media kosong.');
@@ -74,10 +68,6 @@ const handler = async (m, { client, text, command, reply }) => {
 
         const msgId = res?.messageId || res?.key?.id || '';
         return reply(`✅ *Status WhatsApp berhasil dipublikasikan!*${msgId ? `\n• Status ID: ${msgId}` : ''}\n• Terkirim ke: *${recipients.length}* penerima`);
-    } catch (err) {
-        console.error('[Upload Status Error]', err);
-        return reply(`❌ Gagal mengunggah status: ${err.message || err}`);
-    }
 };
 
 handler.help = ['upsw [teks/reply media]'];

@@ -82,7 +82,7 @@ export default async function handler(m, { client, from, reply }) {
         }
     } catch (err) {
         console.error('[Plugin Q Error]', err);
-        await reply(`❌ Gagal mengekstrak pesan: ${err.message}`);
+        throw err;
     }
 }
 

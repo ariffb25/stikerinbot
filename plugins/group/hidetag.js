@@ -122,7 +122,7 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
         }
     } catch (err) {
         console.error('[Hidetag Send Error]', err);
-        await reply(`❌ Gagal mengirim hidetag: ${err.message}`);
+        throw err;
     }
 };
 

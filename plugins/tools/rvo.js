@@ -47,7 +47,7 @@ const handler = async (m, { client, from, reply }) => {
         }
     } catch (err) {
         console.error('[RVO Error]', err);
-        await reply(`❌ Gagal membuka View-Once: ${err.message}`);
+        throw err;
     }
 };
 

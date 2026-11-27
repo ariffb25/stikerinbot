@@ -65,7 +65,7 @@ const handler = async (m, { client, text, command, reply }) => {
         }
     } catch (err) {
         console.error('[Inspect Profile Error]', err);
-        return reply(`❌ Gagal mengambil informasi profil: ${err.message || err}`);
+        throw err;
     }
 };
 
