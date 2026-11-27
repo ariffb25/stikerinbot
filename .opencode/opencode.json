@@ -1,0 +1,11 @@
+{
+  "mcp": {
+    "servers": {
+      "zapo": {
+        "type": "remote",
+        "url": "https://zapo.to/mcp",
+        "disabled": false
+      }
+    }
+  }
+}
