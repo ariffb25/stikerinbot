@@ -1,11 +1,6 @@
 import axios from 'axios';
 import '../../lib/config.js';
 
-// Fallback runtime register jika proses belum di-restart
-if (global.APIs && !global.APIs.waifu) {
-    global.APIs.waifu = 'https://api.waifu.best';
-}
-
 let tagCache = null;
 let lastTagFetch = 0;
 
