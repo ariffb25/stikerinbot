@@ -43,6 +43,8 @@ tmp/*
 # Editor & OS files
 .vscode/
 .idea/
+.opencode/
+.antigravity/
 .DS_Store
 Thumbs.db
 Desktop.ini
