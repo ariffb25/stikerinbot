@@ -12,8 +12,6 @@ Format: *.bcg <pesan>* atau reply pesan/media dengan *.bcg*
 _Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
     }
 
-    if (m.react) await m.react('⏳');
-
     // Ambil daftar grup yang diikuti bot
     let groupList = [];
 
@@ -39,7 +37,6 @@ _Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
     groupList = groupList.filter(jid => !bcgBlacklist.includes(jid));
 
     if (groupList.length === 0) {
-        if (m.react) await m.react('❌');
         return reply('❌ Tidak ada grup target (seluruh grup masuk daftar blacklist atau bot belum join grup).');
     }
 
@@ -81,8 +78,6 @@ _Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
             failed++;
         }
     }
-
-    if (m.react) await m.react('✅');
 
     const resultTxt = `✅ *BROADCAST GROUP SELESAI*
 

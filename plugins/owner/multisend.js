@@ -119,8 +119,6 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
         return reply(`⚠️ Maksimal 20 nomor per pengiriman! (Terdeteksi ${uniqueNumbers.length} nomor unik). Silakan kurangi daftar nomor.`);
     }
 
-    if (m.react) await m.react('⏳');
-
     const startedAt = Date.now();
     const totalEstimate = Math.ceil((uniqueNumbers.length * VALIDATE_DELAY + uniqueNumbers.length * SEND_DELAY) / 1000);
     let statusMsg = `🔍 Sedang memvalidasi *${uniqueNumbers.length} nomor* ke server WhatsApp & mengirim pesan...\n`;
@@ -204,8 +202,6 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
         }
         await delay(SEND_DELAY); // Jeda 5 detik per nomor (anti spam)
     }
-
-    if (m.react) await m.react('✅');
 
     let reportTxt = `📊 *LAPORAN PENGIRIMAN PESAN*\n\n`;
     reportTxt += `• Total Input : *${cleaned.length} Nomor* (${uniqueNumbers.length} unik)\n`;
