@@ -2,6 +2,7 @@ import { proto } from 'zapo-js';
 import { convertToWebp, addExif } from '../../lib/converter.js';
 import { convertToVoiceNote } from '../../lib/audio_converter.js';
 
+const MAX_SESSIONS = 50;
 const sessions = new Map();
 
 //// WARNING!!!! WARNING!!!! WARNING!!!! ////
@@ -242,6 +243,10 @@ async function convertToAudioSticker(client, m, commandTrigger) {
     return;
   }
 
+  if (sessions.size >= MAX_SESSIONS) {
+    const oldestKey = sessions.keys().next().value;
+    if (oldestKey) sessions.delete(oldestKey);
+  }
   sessions.set(key, {
     sticker: stickerBuffer,
     expiresAt: Date.now() + 120000,

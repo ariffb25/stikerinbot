@@ -84,7 +84,31 @@ function getFromStore(id) {
 
 function cleanOldCache() {
     messageCache.clean();
+    try {
+        const tmp = tmpdir();
+        const now = Date.now();
+        const files = fs.readdirSync(tmp);
+        for (const file of files) {
+            if (/^[a-z0-9]+_(in|out|stk|pp|timg)/i.test(file)) {
+                const fp = path.join(tmp, file);
+                try {
+                    const st = fs.statSync(fp);
+                    if (now - st.mtimeMs > 30 * 60 * 1000) {
+                        fs.unlinkSync(fp);
+                    }
+                } catch {}
+            }
+        }
+    } catch {}
+    if (typeof Bun !== 'undefined' && typeof Bun.gc === 'function') {
+        Bun.gc(true);
+    }
 }
+
+// Scheduled maintenance: bersihkan cache pesan lama, temp files, dan Bun GC tiap 30 menit
+const maintenanceTimer = setInterval(cleanOldCache, 30 * 60 * 1000);
+if (maintenanceTimer.unref) maintenanceTimer.unref();
+cleanOldCache();
 
 // In-memory cache untuk user-names.json & settings untuk eliminasi sync I/O di loop pesan
 const CUSTOM_NAME_FILE = './db/user-names.json';
@@ -102,6 +126,23 @@ function getCustomNameDb() {
     customNamesCache = {};
     return customNamesCache;
 }
+
+function flushCustomNameDbSync() {
+    if (saveCustomNameTimer) {
+        clearTimeout(saveCustomNameTimer);
+        saveCustomNameTimer = null;
+        try {
+            const db = getCustomNameDb();
+            fs.writeFileSync(CUSTOM_NAME_FILE, JSON.stringify(db, null, 2), 'utf8');
+        } catch (e) {
+            console.error('[CustomName DB Flush Error]', e.message);
+        }
+    }
+}
+
+process.on('beforeExit', flushCustomNameDbSync);
+process.on('SIGINT', () => { flushCustomNameDbSync(); process.exit(0); });
+process.on('SIGTERM', () => { flushCustomNameDbSync(); process.exit(0); });
 
 function setCustomName(userId, name) {
     const db = getCustomNameDb();
@@ -905,24 +946,31 @@ async function connectToWhatsApp() {
             };
             setupClientMessageLogging(client);
 
-            // Helper to resolve buffer from string/url/buffer
-            const resolveMediaBuffer = async (mediaInput) => {
-                if (!mediaInput) return null;
-                if (Buffer.isBuffer(mediaInput) || mediaInput instanceof Uint8Array) return mediaInput;
+            // Helper to resolve media input (Buffer, local file path, stream, or remote URL)
+            const resolveMediaSource = async (mediaInput, defaultMime = '') => {
+                if (!mediaInput) return { media: null, mimetype: defaultMime };
+                if (Buffer.isBuffer(mediaInput) || mediaInput instanceof Uint8Array) {
+                    return { media: mediaInput, mimetype: defaultMime };
+                }
+                if (typeof mediaInput === 'object' && typeof mediaInput.pipe === 'function') {
+                    return { media: mediaInput, mimetype: defaultMime };
+                }
                 if (typeof mediaInput === 'object' && mediaInput.url) {
-                    const res = await axios.get(mediaInput.url, { responseType: 'arraybuffer', timeout: 30000 });
-                    return Buffer.from(res.data);
+                    const res = await axios.get(mediaInput.url, { responseType: 'stream', timeout: 30000 });
+                    const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
+                    return { media: res.data, mimetype: mime };
                 }
                 if (typeof mediaInput === 'string') {
                     if (mediaInput.startsWith('http://') || mediaInput.startsWith('https://')) {
-                        const res = await axios.get(mediaInput, { responseType: 'arraybuffer', timeout: 30000 });
-                        return Buffer.from(res.data);
+                        const res = await axios.get(mediaInput, { responseType: 'stream', timeout: 30000 });
+                        const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
+                        return { media: res.data, mimetype: mime };
                     }
                     if (fs.existsSync(mediaInput)) {
-                        return fs.readFileSync(mediaInput);
+                        return { media: mediaInput, mimetype: defaultMime };
                     }
                 }
-                return mediaInput;
+                return { media: mediaInput, mimetype: defaultMime };
             };
 
             // Baileys-compatible sendMessage wrapper for Zapo
@@ -961,52 +1009,52 @@ async function connectToWhatsApp() {
                     }
                 }
 
-                // Sticker from buffer
+                // Sticker from buffer or file path
                 if (content.sticker) {
-                    const buf = await resolveMediaBuffer(content.sticker);
-                    const payload = { type: 'sticker', media: buf };
+                    const resolved = await resolveMediaSource(content.sticker, 'image/webp');
+                    const payload = { type: 'sticker', media: resolved.media };
                     res = await client.message.send(jid, payload, sendOpts);
                 }
-                // Image from buffer or URL
+                // Image from buffer, file path, or URL
                 else if (content.image) {
-                    const buf = await resolveMediaBuffer(content.image);
+                    const resolved = await resolveMediaSource(content.image, content.mimetype || 'image/jpeg');
                     const payload = {
                         type: 'image',
-                        media: buf,
+                        media: resolved.media,
                         caption: content.caption || '',
-                        mimetype: content.mimetype || 'image/jpeg'
+                        mimetype: content.mimetype || resolved.mimetype || 'image/jpeg'
                     };
                     res = await client.message.send(jid, payload, sendOpts);
                 }
-                // Video from buffer or URL
+                // Video from buffer, file path, or URL
                 else if (content.video) {
-                    const buf = await resolveMediaBuffer(content.video);
+                    const resolved = await resolveMediaSource(content.video, content.mimetype || 'video/mp4');
                     const payload = {
                         type: 'video',
-                        media: buf,
+                        media: resolved.media,
                         caption: content.caption || '',
-                        mimetype: content.mimetype || 'video/mp4'
+                        mimetype: content.mimetype || resolved.mimetype || 'video/mp4'
                     };
                     res = await client.message.send(jid, payload, sendOpts);
                 }
                 // Audio
                 else if (content.audio) {
-                    const buf = await resolveMediaBuffer(content.audio);
+                    const resolved = await resolveMediaSource(content.audio, content.mimetype || 'audio/mp4');
                     const payload = {
                         type: 'audio',
-                        media: buf,
-                        mimetype: content.mimetype || 'audio/mp4',
+                        media: resolved.media,
+                        mimetype: content.mimetype || resolved.mimetype || 'audio/mp4',
                         ptt: content.ptt || false
                     };
                     res = await client.message.send(jid, payload, sendOpts);
                 }
                 // Document
                 else if (content.document) {
-                    const buf = await resolveMediaBuffer(content.document);
+                    const resolved = await resolveMediaSource(content.document, content.mimetype || 'application/octet-stream');
                     const payload = {
                         type: 'document',
-                        media: buf,
-                        mimetype: content.mimetype || 'application/octet-stream',
+                        media: resolved.media,
+                        mimetype: content.mimetype || resolved.mimetype || 'application/octet-stream',
                         fileName: content.fileName || 'file',
                         caption: content.caption || ''
                     };
