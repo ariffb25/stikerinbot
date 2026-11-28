@@ -28,6 +28,7 @@ settings-*.json
 # Databases & Cache
 db/
 *.sqlite
+.slim/deepwork/
 *.sqlite*
 database.json
 *_database.json

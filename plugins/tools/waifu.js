@@ -83,7 +83,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
         const artistUrl = img.artists?.[0]?.pixiv || img.artists?.[0]?.twitter || img.source || '-';
         const tagNames = (img.tags || []).map(t => `#${t.slug}`).join(' ') || '#waifu';
 
-        const caption = `🌸 *WAIFU.BEST ILLUSTRATION*\n\n` +
+        const caption = `🌸 *WAIFU.BEST*\n\n` +
             `• *ID:* \`${img.id}\`\n` +
             `• *Artist:* ${artist}\n` +
             `• *Resolusi:* ${img.width}x${img.height} (${img.extension || '.jpg'})\n` +

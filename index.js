@@ -25,12 +25,54 @@ import { evaluateAntiCall } from './lib/anti_call.js';
 import { messageCache } from './lib/message_cache.js';
 import { printMessageLog, logger } from './lib/logger.js';
 import { renderTerminalImage } from './lib/terminal_image.js';
-import { getGroupName } from './lib/group_utils.js';
+import { getGroupName, invalidateGroupCache } from './lib/group_utils.js';
 
 const AUTH_DIR_NAME = process.env.SESSION_DIR || "session_auth";
+const CHAT_LOG_FILE = path.join('db', `chat-${AUTH_DIR_NAME}.log`);
+
+function appendChatLog(line) {
+    fs.promises.appendFile(CHAT_LOG_FILE, line, 'utf8').catch(() => {});
+}
 
 let client = null;
+const MAX_CHAT_NAME_CACHE = 500;
 const chatNameCache = new Map();
+
+function setChatName(id, name) {
+    if (!id || !name) return;
+    if (chatNameCache.size >= MAX_CHAT_NAME_CACHE) {
+        const oldest = chatNameCache.keys().next().value;
+        if (oldest) chatNameCache.delete(oldest);
+    }
+    chatNameCache.set(id, name);
+}
+
+async function resolveChatTargetName(cli, chatJid, defaultName = '') {
+    if (!chatJid) return defaultName || 'Unknown';
+    let chatTargetName = chatNameCache.get(chatJid) || '';
+    const isGroup = chatJid.endsWith('@g.us');
+    if (!chatTargetName && isGroup) {
+        chatTargetName = await getGroupName(cli, chatJid);
+        if (chatTargetName) setChatName(chatJid, chatTargetName);
+    }
+    if (!chatTargetName && !isGroup) {
+        const pn = chatJid.endsWith('@lid') ? resolvePhoneNumberFromLid(chatJid) : (chatJid.split('@')[0] || '');
+        chatTargetName = (pn && chatNameCache.get(pn + '@s.whatsapp.net')) || defaultName || pn;
+        if (chatTargetName && chatTargetName !== pn) setChatName(chatJid, chatTargetName);
+    }
+    return chatTargetName || defaultName || chatJid.split('@')[0] || 'Unknown';
+}
+
+const MAX_SENT_MESSAGE_IDS = 1000;
+const sentMessageIds = new Set();
+function markSentMessageId(id) {
+    if (!id) return;
+    if (sentMessageIds.size >= MAX_SENT_MESSAGE_IDS) {
+        const oldest = sentMessageIds.values().next().value;
+        if (oldest) sentMessageIds.delete(oldest);
+    }
+    sentMessageIds.add(id);
+}
 
 function saveToStore(msg) {
     messageCache.save(msg);
@@ -44,20 +86,40 @@ function cleanOldCache() {
     messageCache.clean();
 }
 
+// In-memory cache untuk user-names.json & settings untuk eliminasi sync I/O di loop pesan
+const CUSTOM_NAME_FILE = './db/user-names.json';
+let customNamesCache = null;
+let saveCustomNameTimer = null;
+
 function getCustomNameDb() {
-    const dbFile = './db/user-names.json';
-    if (fs.existsSync(dbFile)) {
-        try { return JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch (e) {}
+    if (customNamesCache !== null) return customNamesCache;
+    if (fs.existsSync(CUSTOM_NAME_FILE)) {
+        try {
+            customNamesCache = JSON.parse(fs.readFileSync(CUSTOM_NAME_FILE, 'utf8'));
+            return customNamesCache;
+        } catch (e) {}
     }
-    return {};
+    customNamesCache = {};
+    return customNamesCache;
 }
 
 function setCustomName(userId, name) {
-    const dbFile = './db/user-names.json';
     const db = getCustomNameDb();
     const cleanId = String(userId).split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
     db[cleanId] = name.trim();
-    fs.writeFileSync(dbFile, JSON.stringify(db, null, 2), 'utf8');
+    clearTimeout(saveCustomNameTimer);
+    saveCustomNameTimer = setTimeout(async () => {
+        try {
+            const content = JSON.stringify(db, null, 2);
+            if (typeof Bun !== 'undefined' && typeof Bun.write === 'function') {
+                await Bun.write(CUSTOM_NAME_FILE, content);
+            } else {
+                fs.writeFileSync(CUSTOM_NAME_FILE, content, 'utf8');
+            }
+        } catch (e) {
+            console.error('[CustomName DB Write Error]', e.message);
+        }
+    }, 1000);
 }
 
 function resolveUserDisplayName(senderJid, pushName = null) {
@@ -74,25 +136,39 @@ function resolveUserDisplayName(senderJid, pushName = null) {
     return 'User';
 }
 
+const SETTING_FILE = `./db/settings-${AUTH_DIR_NAME}.json`;
+let autoReadStatusCache = null;
+
 function getAutoReadStatusSetting() {
-    const settingFile = `./db/settings-${AUTH_DIR_NAME}.json`;
-    if (fs.existsSync(settingFile)) {
+    if (autoReadStatusCache !== null) return autoReadStatusCache;
+    if (fs.existsSync(SETTING_FILE)) {
         try {
-            const data = JSON.parse(fs.readFileSync(settingFile, 'utf8'));
-            return typeof data.autoReadStatus === 'boolean' ? data.autoReadStatus : true;
+            const data = JSON.parse(fs.readFileSync(SETTING_FILE, 'utf8'));
+            autoReadStatusCache = typeof data.autoReadStatus === 'boolean' ? data.autoReadStatus : true;
+            return autoReadStatusCache;
         } catch (e) {}
     }
-    return true;
+    autoReadStatusCache = true;
+    return autoReadStatusCache;
 }
 
 function setAutoReadStatusSetting(enabled) {
-    const settingFile = `./db/settings-${AUTH_DIR_NAME}.json`;
+    autoReadStatusCache = enabled;
     let data = {};
-    if (fs.existsSync(settingFile)) {
-        try { data = JSON.parse(fs.readFileSync(settingFile, 'utf8')); } catch (e) {}
+    if (fs.existsSync(SETTING_FILE)) {
+        try { data = JSON.parse(fs.readFileSync(SETTING_FILE, 'utf8')); } catch (e) {}
     }
     data.autoReadStatus = enabled;
-    fs.writeFileSync(settingFile, JSON.stringify(data, null, 2), 'utf8');
+    try {
+        const content = JSON.stringify(data, null, 2);
+        if (typeof Bun !== 'undefined' && typeof Bun.write === 'function') {
+            Bun.write(SETTING_FILE, content).catch(() => {});
+        } else {
+            fs.writeFileSync(SETTING_FILE, content, 'utf8');
+        }
+    } catch (e) {
+        console.error('[Setting Save Error]', e.message);
+    }
 }
 
 function getRealMessage(message) {
@@ -147,6 +223,191 @@ function getMessageText(msg) {
            '';
 }
 
+function parseOutgoingContent(content) {
+    if (typeof content === 'string') {
+        return {
+            mtype: 'conversation',
+            text: content,
+            media: null
+        };
+    }
+    if (!content || typeof content !== 'object') {
+        return { mtype: 'Other', text: String(content || ''), media: null };
+    }
+    if (content.type) {
+        let mtype = 'Other';
+        let text = '';
+        const media = content.media || null;
+        switch (content.type) {
+            case 'text':
+                mtype = 'extendedTextMessage';
+                text = content.text || '';
+                break;
+            case 'image':
+                mtype = 'imageMessage';
+                text = content.caption || '';
+                break;
+            case 'video':
+                mtype = 'videoMessage';
+                text = content.caption || '';
+                break;
+            case 'sticker':
+                mtype = 'stickerMessage';
+                text = '';
+                break;
+            case 'audio':
+                mtype = 'audioMessage';
+                text = content.ptt ? '(Voice Note)' : '(Audio)';
+                break;
+            case 'document':
+                mtype = 'documentMessage';
+                text = content.caption || content.fileName || '';
+                break;
+            case 'reaction':
+                mtype = 'reactionMessage';
+                text = content.emoji || '';
+                break;
+            case 'revoke':
+                mtype = 'protocolMessage';
+                text = '(Revoke Message)';
+                break;
+            default:
+                mtype = `${content.type}Message`;
+                text = content.text || content.caption || content.body || '';
+                break;
+        }
+        return { mtype, text, media };
+    }
+
+    if (content.interactiveMessage) {
+        return {
+            mtype: 'interactiveMessage',
+            text: content.interactiveMessage.body?.text || '',
+            media: null
+        };
+    }
+
+    const mtype = getMessageType({ message: content }) || 'Other';
+    const text = getMessageText({ message: content }) || '';
+    return { mtype, text, media: null };
+}
+
+function toProtoMessage(content, parsed) {
+    if (typeof content === 'string') {
+        return { conversation: content };
+    }
+    if (content && typeof content === 'object') {
+        if (content.type) {
+            switch (content.type) {
+                case 'text':
+                    return { conversation: content.text };
+                case 'image':
+                    return { imageMessage: { caption: content.caption } };
+                case 'video':
+                    return { videoMessage: { caption: content.caption } };
+                case 'sticker':
+                    return { stickerMessage: {} };
+                case 'audio':
+                    return { audioMessage: {} };
+                case 'document':
+                    return { documentMessage: { caption: content.caption, fileName: content.fileName } };
+                default:
+                    return content;
+            }
+        }
+        return content;
+    }
+    return { conversation: String(content || '') };
+}
+
+function setupClientMessageLogging(cli) {
+    if (!cli?.message || cli.message._sendWrapped) return;
+
+    const originalSend = cli.message.send.bind(cli.message);
+
+    cli.message.send = async (to, content, options = {}) => {
+        const res = await originalSend(to, content, options);
+
+        try {
+            const msgId = res?.id || `out_${Date.now()}`;
+            markSentMessageId(msgId);
+
+            const parsed = parseOutgoingContent(content);
+            const mType = parsed.mtype || 'Other';
+            const isGroup = typeof to === 'string' && to.endsWith('@g.us');
+
+            const myJid = cli.user?.id || cli.auth?.credentials?.pnJid || cli.auth?.credentials?.meJid || `${process.env.PHONE_NUMBER || 'bot'}@s.whatsapp.net`;
+            const myNumber = myJid ? myJid.split('@')[0].split(':')[0] : '';
+            const myName = cli.user?.name || cli.auth?.credentials?.meDisplayName || 'Me (Bot)';
+
+            const chatTargetName = await resolveChatTargetName(cli, to);
+
+            const protoMsg = toProtoMessage(content, parsed);
+            const rawMsgObj = {
+                key: {
+                    remoteJid: to,
+                    id: msgId,
+                    fromMe: true
+                },
+                message: protoMsg,
+                messageTimestamp: Math.floor(Date.now() / 1000),
+                pushName: myName
+            };
+
+            const mObj = {
+                raw: rawMsgObj,
+                message: protoMsg,
+                key: rawMsgObj.key,
+                id: msgId,
+                chat: to,
+                isGroup,
+                sender: myJid,
+                senderNumber: myNumber,
+                realPhone: myNumber,
+                name: myName,
+                pushName: myName,
+                mtype: mType,
+                text: parsed.text || '',
+                cleanText: parsed.text || '',
+                quoted: options?.quote || options?.quoted || null,
+                mentionedJid: Array.isArray(options?.mentions) ? options.mentions : (content?.contextInfo?.mentionedJid || [])
+            };
+
+            printMessageLog(mObj, {
+                mtype: mType,
+                senderName: myName,
+                chatName: chatTargetName
+            });
+
+            // Preview media (foto/stiker) keluar jika ada buffer
+            if (['imageMessage', 'stickerMessage'].includes(mType) && parsed.media) {
+                (async () => {
+                    try {
+                        const buf = parsed.media;
+                        if (Buffer.isBuffer(buf) || buf instanceof Uint8Array) {
+                            const rendered = await renderTerminalImage(buf);
+                            if (rendered) process.stdout.write(rendered + '\n');
+                        }
+                    } catch (_) {}
+                })();
+            }
+
+            // Tulis ke chat.log (non-blocking)
+            appendChatLog(`[${new Date().toISOString()}] [${mType}] From: (${myName} <${myJid}>) | Chat: (${chatTargetName}) | Msg: ${parsed.text || ''}\n`);
+
+            if (res?.id) {
+                saveToStore(rawMsgObj);
+            }
+        } catch (err) {
+            console.error('[Outgoing Log Error]', err);
+        }
+
+        return res;
+    };
+
+    cli.message._sendWrapped = true;
+}
+
 function isTargetUser(senderJid) {
     return false;
 }
@@ -170,7 +431,7 @@ async function convertToWebp(buffer, mediaType) {
     const tmpOut = path.join(tmpdir(), `${randomName}_out.webp`);
     fs.writeFileSync(tmpIn, buffer);
     const runFfmpeg = (cmd) => new Promise((resolve, reject) => {
-        exec(cmd, (error) => { if (error) reject(error); else resolve(); });
+        exec(cmd, { timeout: 30000, killSignal: 'SIGKILL' }, (error) => { if (error) reject(error); else resolve(); });
     });
     try {
         if (mediaType !== 'video') {
@@ -242,7 +503,7 @@ async function convertWebpToMedia(webpBuffer, isAnimated = false) {
         : `ffmpeg -y -i "${tmpIn}" -vcodec mjpeg "${tmpOut}"`;
 
     return new Promise((resolve, reject) => {
-        exec(ffmpegCmd, (error) => {
+        exec(ffmpegCmd, { timeout: 30000, killSignal: 'SIGKILL' }, (error) => {
             try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch (e) {}
             if (error) {
                 try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch (e) {}
@@ -259,6 +520,13 @@ async function convertWebpToMedia(webpBuffer, isAnimated = false) {
 }
 
 async function downloadMsgMedia(msg, type) {
+    if (client?.message?.downloadBytes) {
+        try {
+            const bytes = await client.message.downloadBytes(msg);
+            if (bytes && bytes.length > 0) return Buffer.from(bytes);
+        } catch (_) {}
+    }
+
     let target = msg?.message || msg;
     target = unwrapMessage(target) || target;
 
@@ -271,6 +539,13 @@ async function downloadMsgMedia(msg, type) {
     }
 
     if (!media) throw new Error(`No ${type || 'media'} message found`);
+
+    if (client?.message?.downloadBytes) {
+        try {
+            const bytes = await client.message.downloadBytes(target);
+            if (bytes && bytes.length > 0) return Buffer.from(bytes);
+        } catch (_) {}
+    }
 
     const stream = await downloadMediaMessage(target);
     const chunks = [];
@@ -600,6 +875,8 @@ async function connectToWhatsApp() {
         media: { processor: mediaProcessor }
     }, pinoLogger);
 
+    setupClientMessageLogging(client);
+
     client.on('auth_qr', ({ qr }) => {
         console.log(`[QR] Scan QR code:`);
         qrcode.generate(qr, { small: true });
@@ -626,6 +903,7 @@ async function connectToWhatsApp() {
                 lid: client.auth?.credentials?.meLid || '',
                 name: client.auth?.credentials?.meDisplayName || 'AMBATRON'
             };
+            setupClientMessageLogging(client);
 
             // Helper to resolve buffer from string/url/buffer
             const resolveMediaBuffer = async (mediaInput) => {
@@ -787,7 +1065,7 @@ async function connectToWhatsApp() {
     client.on('contacts.update', (updates) => {
         for (const update of updates) {
             if (update.id && (update.name || update.notify || update.verifiedName)) {
-                chatNameCache.set(update.id, update.name || update.notify || update.verifiedName);
+                setChatName(update.id, update.name || update.notify || update.verifiedName);
             }
         }
     });
@@ -887,6 +1165,7 @@ async function connectToWhatsApp() {
 
             if (!event.groupJid || !event.participants?.length) return;
             const chatJid = event.groupJid;
+            invalidateGroupCache(chatJid);
             const chatData = global.db?.data?.chats?.[chatJid];
 
             let groupMeta = null;
@@ -980,6 +1259,11 @@ async function connectToWhatsApp() {
         const rawMsg = event.raw || event;
         if (!rawMsg.message) return;
 
+        // Skip duplicate logging/processing jika pesan sudah tercatat saat dikirim bot sendiri
+        if (rawMsg.key?.id && sentMessageIds.has(rawMsg.key.id)) {
+            return;
+        }
+
         let m;
         try {
             m = await smsg(client, event);
@@ -997,19 +1281,10 @@ async function connectToWhatsApp() {
         const senderName = m.name || (rawMsg.key.fromMe ? 'Me (Bot)' : (rawMsg.pushName || sender.split('@')[0] || 'Unknown'));
 
         // Nama chat: cache kontak → nama grup (ter-cache) → LID→PN→kontak → pushName → nomor
-        let chatTargetName = chatNameCache.get(m.chat) || '';
-        if (!chatTargetName && m.isGroup) {
-            chatTargetName = await getGroupName(client, m.chat);
-        }
-        if (!chatTargetName && !m.isGroup) {
-            const pn = m.chat?.endsWith('@lid') ? resolvePhoneNumberFromLid(m.chat) : (m.chat?.split('@')[0] || '');
-            chatTargetName = (pn && chatNameCache.get(pn + '@s.whatsapp.net')) || m.name || m.pushName || pn;
-        }
-        // pushName kontak lain (incoming) dijadikan nama chat DM untuk log berikutnya
+        let chatTargetName = await resolveChatTargetName(client, m.chat, m.name || m.pushName);
         if (!m.isGroup && !rawMsg.key.fromMe && (m.name || m.pushName)) {
-            chatNameCache.set(m.chat, m.name || m.pushName);
+            setChatName(m.chat, m.name || m.pushName);
         }
-        if (!chatTargetName) chatTargetName = m.chat?.split('@')[0] || '';
 
         printMessageLog(m, {
             mtype: mType,
@@ -1042,10 +1317,8 @@ async function connectToWhatsApp() {
             })();
         }
 
-        try {
-            const logFileName = path.join('db', `chat-${AUTH_DIR_NAME}.log`);
-            fs.appendFileSync(logFileName, `[${new Date().toISOString()}] [${mType}] From: (${senderName} <${sender}>) | Chat: (${chatTargetName}) | Msg: ${mText}\n`, 'utf8');
-        } catch (e) {}
+        // Tulis ke chat.log (non-blocking)
+        appendChatLog(`[${new Date().toISOString()}] [${mType}] From: (${senderName} <${sender}>) | Chat: (${chatTargetName}) | Msg: ${mText}\n`);
 
         const myJid = client.user?.id || '';
         const myNumber = myJid.split('@')[0].split(':')[0];
@@ -1145,7 +1418,6 @@ async function connectToWhatsApp() {
         }
 
         saveToStore(rawMsg);
-        cleanOldCache();
 
         let remoteJid = rawMsg.key.remoteJid;
 

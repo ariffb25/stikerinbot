@@ -69,3 +69,19 @@ bun run docs:update
 - **Environment (`.env`):**
   - Bun natively loads `.env` into `process.env`.
   - Key vars: `SESSION_DIR` (default `session_auth`), `OWNER_NUMBER` (comma-separated digits), `DB_DRIVER` (`sqlite` default), `COMMAND_COOLDOWN_MS` (default 1500).
+
+## Memory Efficiency & Anti-Leak Guidelines (Bun Runtime)
+- **Bounded In-Memory Caches:**
+  - Never use unbounded `Map` or `Set` collections for events/chats (`chatNameCache`, `richHandlers`, `groupMetadata`, `anti_call`).
+  - Always enforce bounded LRU, maximum size cap (e.g. 500-1000 items), or explicit TTL expiration with automated pruning.
+  - Event listeners and interactive callbacks (e.g. `richHandlers` in Werewolf/Games) must explicitly unbind (`offRichReply`) on completion, timeout, or game teardown.
+- **Native Bun Memory Management:**
+  - Prefer `Bun.file()` / `Bun.write()` over heavy sync Node `fs` operations where streaming is possible.
+  - Periodic garbage collection trigger: Bun exposes `Bun.gc(true)` for aggressive manual GC cycles (ideal during scheduled hourly cleanup or idle connection intervals).
+- **Buffer & Stream Handling:**
+  - Avoid accumulating large media buffers in memory (`Buffer.concat` on multi-megabyte streams). Stream directly to disk or consumer when handling videos/audio.
+  - Clean up all temporary files created under `/tmp` or `os.tmpdir()` immediately inside `finally` blocks.
+- **Database & Disk I/O:**
+  - Keep `better-sqlite3` databases in WAL mode (`journal_mode = WAL`, `synchronous = NORMAL`).
+  - Keep `message_cache.sqlite` bounded via periodic indexed `DELETE WHERE timestamp < ?` pruning and avoid duplicated in-memory JSON caching.
+  - Avoid synchronous `fs.readFileSync` inside tight message loops (e.g. `user-names.json` and settings files should be cached in-memory and persisted debounced).
