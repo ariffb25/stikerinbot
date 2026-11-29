@@ -1,15 +1,11 @@
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const handler = async (m, { client, text, isOwner, reply }) => {
-    if (!isOwner) return reply('⛔ Perintah ini khusus untuk Owner bot!');
+    if (!isOwner) return reply(global.t('owner.only'));
 
     const bcText = text.trim();
     if (!bcText && !m.quoted) {
-        return reply(`📢 *BROADCAST GROUP (BCG)*
-
-Format: *.bcg <pesan>* atau reply pesan/media dengan *.bcg*
-
-_Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
+        return reply(global.t('bcg.usage'));
     }
 
     // Ambil daftar grup yang diikuti bot
@@ -37,10 +33,10 @@ _Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
     groupList = groupList.filter(jid => !bcgBlacklist.includes(jid));
 
     if (groupList.length === 0) {
-        return reply('❌ Tidak ada grup target (seluruh grup masuk daftar blacklist atau bot belum join grup).');
+        return reply(global.t('bcg.no_groups'));
     }
 
-    const header = `📢 *BROADCAST PENGUMUMAN*\n\n`;
+    const header = global.t('bcg.header') + '\n\n';
     let success = 0;
     let failed = 0;
 
@@ -79,13 +75,7 @@ _Contoh: *.bcg Halo semua, bot sedang maintenance fitur baru!*_`);
         }
     }
 
-    const resultTxt = `✅ *BROADCAST GROUP SELESAI*
-
-• Total Target : *${groupList.length} Grup*
-• Berhasil Terkirim : *${success} Grup*
-• Gagal : *${failed} Grup*`;
-
-    await reply(resultTxt);
+    await reply(global.t('bcg.result', { total: groupList.length, success, failed }));
 };
 
 handler.command = ['bcg', 'broadcastgroup', 'bcgroup', 'bcgc'];

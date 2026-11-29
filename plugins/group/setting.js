@@ -2,15 +2,15 @@ import { resolveGroupAccess, invalidateGroupCache } from '../../lib/group_utils.
 
 const handler = async (m, { client, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya bisa dipakai di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     const access = await resolveGroupAccess(client, m);
     if (!access.isAdmin && !m.isOwner) {
-        return reply('⛔ Hanya Admin grup atau Owner yang bisa mengubah setelan grup!');
+        return reply(global.t('error.admin_only'));
     }
     if (!access.isBotAdmin && !m.isOwner) {
-        return reply('⚠️ Jadikan bot sebagai *Admin grup* dulu untuk mengubah setelan grup.');
+        return reply(global.t('error.bot_not_admin'));
     }
 
     const cmd = (command || '').toLowerCase();
@@ -21,28 +21,28 @@ const handler = async (m, { client, command, reply }) => {
             case 'tutup': {
                 await client.group.setSetting(m.chat, 'announcement', true);
                 invalidateGroupCache(m.chat);
-                return reply('🔒 *Grup Ditutup!*\nSekarang hanya Admin grup yang dapat mengirim pesan.');
+                return reply(global.t('group.setting_close'));
             }
 
             case 'open':
             case 'buka': {
                 await client.group.setSetting(m.chat, 'announcement', false);
                 invalidateGroupCache(m.chat);
-                return reply('🔓 *Grup Dibuka!*\nSekarang semua anggota grup dapat mengirim pesan.');
+                return reply(global.t('group.setting_open'));
             }
 
             case 'lock':
             case 'kunci': {
                 await client.group.setSetting(m.chat, 'restrict', true);
                 invalidateGroupCache(m.chat);
-                return reply('🔐 *Edit Info Grup Dikunci!*\nHanya Admin yang dapat mengubah nama, deskripsi, dan ikon grup.');
+                return reply(global.t('group.setting_lock'));
             }
 
             case 'unlock':
             case 'bukakunci': {
                 await client.group.setSetting(m.chat, 'restrict', false);
                 invalidateGroupCache(m.chat);
-                return reply('🔓 *Edit Info Grup Dibuka!*\nSemua anggota dapat mengubah nama, deskripsi, dan ikon grup.');
+                return reply(global.t('group.setting_unlock'));
             }
         }
     } catch (e) {

@@ -2,15 +2,15 @@ import { resolveGroupAccess, numFromJid, normalizePhone } from '../../lib/group_
 
 const handler = async (m, { client, args, command, reply, isOwner }) => {
     if (!m.isGroup) {
-        return reply('👥 Fitur persetujuan anggota hanya berlaku di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     const access = await resolveGroupAccess(client, m);
     if (!access.isAdmin && !isOwner) {
-        return reply('⛔ Hanya Admin grup yang dapat mengelola persetujuan anggota!');
+        return reply(global.t('approval.admin_only'));
     }
     if (!access.isBotAdmin) {
-        return reply('⚠️ Bot harus menjadi Admin grup untuk menerima/menolak permintaan bergabung!');
+        return reply(global.t('error.bot_not_admin'));
     }
 
     const cmd = (command || '').toLowerCase();
@@ -22,43 +22,34 @@ const handler = async (m, { client, args, command, reply, isOwner }) => {
 
         if (cmd === 'listreq' || cmd === 'listjoin' || cmd === 'reqlist') {
             if (!requests || requests.length === 0) {
-                return reply('ℹ️ Tidak ada antrean permintaan bergabung yang tertunda di grup ini.');
+                return reply(global.t('approval.empty_list'));
             }
 
-            let textOut = `📋 *DAFTAR PERMINTAAN BERGABUNG (${requests.length})*\n\n`;
+            let textOut = global.t('approval.list_header', { n: requests.length }) + '\n\n';
             for (let i = 0; i < requests.length; i++) {
                 const req = requests[i];
                 const rawJid = req.jid || '';
                 const phone = req.requestorPhone || numFromJid(rawJid);
                 const reqTime = req.requestTime ? new Date(req.requestTime * 1000).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : '-';
-
-                textOut += `${i + 1}. *+${phone}*\n`;
-                textOut += `   • Waktu Request: ${reqTime}\n`;
-                textOut += `   • Ketik *.acc ${phone}* untuk menyetujui\n`;
-                textOut += `   • Ketik *.reject ${phone}* untuk menolak\n\n`;
+                textOut += global.t('approval.list_row', { i: i + 1, phone, time: reqTime }) + '\n\n';
             }
-            textOut += `_Ketik *.acc all* untuk menerima semua sekaligus._`;
+            textOut += global.t('approval.list_footer');
             return reply(textOut.trim());
         }
 
         if (cmd === 'acc' || cmd === 'approve' || cmd === 'terima') {
             if (!requests || requests.length === 0) {
-                return reply('ℹ️ Tidak ada antrean calon anggota yang perlu disetujui.');
+                return reply(global.t('approval.empty_approve'));
             }
 
             if (!sub) {
-                return reply(
-                    `⚠️ Tentukan nomor target atau ketik *all*!\n\n` +
-                    `*Contoh:*\n` +
-                    `• *.acc 628123456789*\n` +
-                    `• *.acc all* (Terima semua antrean)`
-                );
+                return reply(global.t('approval.no_target'));
             }
 
             if (sub === 'all' || sub === 'semua') {
                 const targetJids = requests.map(r => r.jid).filter(Boolean);
                 await client.group.approveMembershipRequests(m.chat, targetJids);
-                return reply(`✅ *Berhasil menyetujui seluruh (${targetJids.length}) permintaan bergabung!*`);
+                return reply(global.t('approval.approve_all', { n: targetJids.length }));
             }
 
             // Normalisasi nomor target
@@ -69,31 +60,26 @@ const handler = async (m, { client, args, command, reply, isOwner }) => {
             });
 
             if (!found) {
-                return reply(`❌ Calon anggota dengan nomor *+${targetPhone}* tidak ditemukan dalam antrean persetujuan.`);
+                return reply(global.t('approval.not_found', { phone: targetPhone }));
             }
 
             await client.group.approveMembershipRequests(m.chat, [found.jid]);
-            return reply(`✅ Permintaan bergabung dari *+${targetPhone}* berhasil disetujui!`);
+            return reply(global.t('approval.approve_one', { phone: targetPhone }));
         }
 
         if (cmd === 'reject' || cmd === 'tolak') {
             if (!requests || requests.length === 0) {
-                return reply('ℹ️ Tidak ada antrean calon anggota yang perlu ditolak.');
+                return reply(global.t('approval.empty_reject'));
             }
 
             if (!sub) {
-                return reply(
-                    `⚠️ Tentukan nomor target atau ketik *all*!\n\n` +
-                    `*Contoh:*\n` +
-                    `• *.reject 628123456789*\n` +
-                    `• *.reject all* (Tolak semua antrean)`
-                );
+                return reply(global.t('approval.no_target_reject'));
             }
 
             if (sub === 'all' || sub === 'semua') {
                 const targetJids = requests.map(r => r.jid).filter(Boolean);
                 await client.group.rejectMembershipRequests(m.chat, targetJids);
-                return reply(`🚫 *Berhasil menolak seluruh (${targetJids.length}) permintaan bergabung.*`);
+                return reply(global.t('approval.reject_all', { n: targetJids.length }));
             }
 
             const targetPhone = normalizePhone(sub);
@@ -103,11 +89,11 @@ const handler = async (m, { client, args, command, reply, isOwner }) => {
             });
 
             if (!found) {
-                return reply(`❌ Calon anggota dengan nomor *+${targetPhone}* tidak ditemukan dalam antrean persetujuan.`);
+                return reply(global.t('approval.not_found', { phone: targetPhone }));
             }
 
             await client.group.rejectMembershipRequests(m.chat, [found.jid]);
-            return reply(`🚫 Permintaan bergabung dari *+${targetPhone}* telah ditolak.`);
+            return reply(global.t('approval.reject_one', { phone: targetPhone }));
         }
     } catch (err) {
         console.error('[Group Approval Error]', err);

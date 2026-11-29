@@ -9,7 +9,7 @@ function cleanPhone(input) {
 
 const handler = async (m, { client, from, text, isOwner, reply }) => {
     if (!isOwner) {
-        return reply('⛔ Pembukaan ban dilakukan manual oleh Owner. Silakan hubungi Owner bot.');
+        return reply(global.t('unban.owner_only'));
     }
 
     let targetNum = '';
@@ -26,7 +26,7 @@ const handler = async (m, { client, from, text, isOwner, reply }) => {
     }
 
     if (!targetNum || targetNum.length < 10) {
-        return reply('⚠️ Masukkan nomor target atau reply pesan target dengan *.unban <nomor>*');
+        return reply(global.t('unban.no_target'));
     }
 
     const targetJid = `${targetNum}@s.whatsapp.net`;
@@ -34,7 +34,7 @@ const handler = async (m, { client, from, text, isOwner, reply }) => {
         global.db.data.users[targetJid].banned = false;
         global.db.scheduleSave();
     }
-    return reply(`✅ *BERHASIL BUKA BANNED*\n\nNomor *+${targetNum}* sekarang sudah tidak dibanned.`);
+    return reply(global.t('unban.success', { num: targetNum }));
 };
 
 handler.command = ['unban', 'unbanned', 'lepasban', 'bukaunban'];

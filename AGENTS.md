@@ -70,6 +70,53 @@ bun run docs:update
   - Bun natively loads `.env` into `process.env`.
   - Key vars: `SESSION_DIR` (default `session_auth`), `OWNER_NUMBER` (comma-separated digits), `DB_DRIVER` (`sqlite` default), `COMMAND_COOLDOWN_MS` (default 1500).
 
+## Internationalization (i18n)
+
+**Aturan wajib:** tidak ada string user-facing yang dikirim mentah. Semua pesan ke pengguna lewat `global.t()`.
+
+**Saat menambah fitur/teks baru:** setiap string yang berpotensi muncul ke user (balasan command, caption media, `text:`/`caption:` payload, judul tombol, narasi game, pesan error/laporan ke user, label statistik) **wajib** dibuat lewat `global.t()` sejak awal — jangan tulis literal lalu menunggu guard menangkapnya. Langkah wajib sebelum selesai:
+1. Definisikan key baru di **kedua** locale (`id.js` + `en.js`), placeholder identik.
+2. Panggil `global.t('ns.key', { var })` di kode, jangan literal.
+3. Jalankan `bun run i18n:check` — **wajib hijau** (exit 0). Ini gate merge, bukan opsional.
+
+### Sumber
+- `locales/id.js` — Bahasa Indonesia (default), `locales/en.js` — English.
+- `lib/i18n.js` — loader + `t(key, vars)`, `setLang(lang)`, `localeReady`.
+- `global.t` / `global.setLang` diekspos oleh `lib/config.js` (sudah di-load pertama di `index.js`), jadi plugin **tidak perlu import**.
+- Bahasa aktif: `BOT_LANG` di `.env` (`id` default). Ganti runtime: `await global.setLang('en')`.
+
+### Pemakaian
+```js
+reply(global.t('error.group_only'));                        // tanpa variabel
+reply(global.t('member.add_success', { n: '6281234567' })); // dengan interpolasi
+```
+Placeholder di locale ditulis `{nama}`; `global.t` mengganti semua `{nama}` dari object argumen kedua. Argumen kedua **harus object literal**.
+
+### Key yang sudah ada (pakai dulu, jangan duplikasi)
+Namespace: `error.*`, `owner.*`, `group.*`, `groupinfo.*`, `member.*`, `approval.*`, `antilink.*`, `hidetag.*`, `setwelcome.*`, `setleave.*`, `setpromote.*`, `setdemote.*`, `claim.*`, `profile.*`, `lb.*`, `menu.*`, `ping.*`, `afk.*`, `qc.*`, `rvo.*`, `hd.*`, `toimg.*`, `sticker.*`, `q.*`, `downloader.*`, `waifu.*`, `jadibot.*`, `ban.*`, `unban.*`, `bcg.*`, `blbcg.*`, `botmode.*`, `toggle.*`, `mutebot.*`, `setbio.*`, `setname.*`, `setpp.*`, `getprofile.*`, `join.*`, `multisend.*`, `upsw.*`, `eval.*`, `exec.*`, `srv.*`, `ww.*`, `anticall.*`, `revoke.*`, `guard.*`.
+
+### Menambah key baru
+1. Tambah ke **kedua** file locale, sisipkan **sebelum** baris `};` penutup (jangan append setelahnya).
+2. Key wajib ada di `id.js` DAN `en.js` dengan placeholder identik.
+3. Verifikasi: `bun run i18n:check`.
+
+### Yang TIDAK perlu i18n
+- `console.log/error/warn`, komentar, nama file, JID, mime type, URL, vcard.
+- Emoji reaksi murni (`'❌'`, `'✅'`), format teknis (`'imageMessage'`, `'@g.us'`, `'id-ID'`, `'Asia/Jakarta'`).
+- Passthrough konten user: `content.text`, `messageText`, `bcText`, `q.text`, `result`.
+- `handler.desc` / `handler.help` — metadata menu internal, bukan pesan runtime.
+
+### Guard otomatis (wajib lulus sebelum merge)
+```bash
+bun run i18n:check   # scripts/check-i18n.js
+```
+Memeriksa: hardcoded `reply()`/`text:`/`caption:`/`sendButtons()` title, literal di `const`/`let`/`var` yang lalu dikirim ke user, paritas key id/en, placeholder mismatch, dan `global.t('key')` yang tidak ada di locale. Exit 1 bila ada pelanggaran. Suppress satu baris dengan komentar `// i18n-ignore` hanya untuk kasus yang benar-benar passthrough.
+
+Audit manual tambahan (semua literal berkalimat di luar `global.t`): `bun scripts/audit-literal.js`.
+
+### Catatan `setLang` runtime
+Nilai `global.t()` yang dievaluasi di **module scope** (contoh `TEAM`/`ROLE_INFO` di `lib/werewolf.js`) ter-freeze pada bahasa saat modul di-import. `setLang('en')` setelah boot tidak mengubahnya. Untuk nilai yang harus ikut bahasa aktif saat runtime, ubah jadi getter/fungsi, jangan konstanta module-scope. Bahasa boot via `BOT_LANG` aman karena locale dimuat sebelum modul lain (`await localeReady` di `lib/config.js`).
+
 ## Memory Efficiency & Anti-Leak Guidelines (Bun Runtime)
 - **Bounded In-Memory Caches:**
   - Never use unbounded `Map` or `Set` collections for events/chats (`chatNameCache`, `richHandlers`, `groupMetadata`, `anti_call`).

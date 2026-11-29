@@ -48,25 +48,13 @@ async function checkWhatsAppRegistered(client, jid) {
 }
 
 const handler = async (m, { client, from, text, args, isOwner, reply }) => {
-    if (!isOwner) return reply('⛔ Perintah ini khusus untuk Owner bot!');
+    if (!isOwner) return reply(global.t('owner.only'));
 
     const raw = text.trim();
     const q = m.quoted || null;
 
     if (!raw) {
-        return reply(`📢 *PENGIRIMAN PESAN MULTI-NOMOR*
-
-*Cara Penggunaan:*
-1. Balas (reply) pesan teks/media yang mau dikirim dengan perintah:
-   *.pinjol*
-   *82375888515*
-   *8558120302*
-   *82170626510*
-
-2. Atau dalam satu teks:
-   *.pinjol [08123456789, 08571234567] Pesan yang ingin dikirim*
-
-_Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdaftar di WhatsApp dengan jeda 5 detik antar pengiriman (anti spam)._`);
+        return reply(global.t('multisend.usage', { cmd: command }));
     }
 
     let rawNumbers = [];
@@ -102,7 +90,7 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
     }
 
     if (!messageText && !q) {
-        return reply('⚠️ Masukkan teks pesan atau balas (reply) pesan/media yang ingin dikirimkan!');
+        return reply(global.t('multisend.no_message'));
     }
 
     const cleaned = rawNumbers.map(cleanPhoneNumber).filter(n => n && n.length >= 10 && n.length <= 15);
@@ -112,19 +100,19 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
     const duplicates = Object.entries(countMap).filter(([, c]) => c > 1).map(([n, c]) => ({ num: n, count: c }));
 
     if (uniqueNumbers.length === 0) {
-        return reply('⚠️ Tidak ada nomor telepon valid yang ditemukan dalam teks.');
+        return reply(global.t('multisend.no_valid_numbers'));
     }
 
     if (uniqueNumbers.length > 20) {
-        return reply(`⚠️ Maksimal 20 nomor per pengiriman! (Terdeteksi ${uniqueNumbers.length} nomor unik). Silakan kurangi daftar nomor.`);
+        return reply(global.t('multisend.too_many', { n: uniqueNumbers.length }));
     }
 
     const startedAt = Date.now();
     const totalEstimate = Math.ceil((uniqueNumbers.length * VALIDATE_DELAY + uniqueNumbers.length * SEND_DELAY) / 1000);
-    let statusMsg = `🔍 Sedang memvalidasi *${uniqueNumbers.length} nomor* ke server WhatsApp & mengirim pesan...\n`;
-    statusMsg += `⏱️ Estimasi selesai: ± *${totalEstimate} detik* (${uniqueNumbers.length} nomor × ${SEND_DELAY / 1000} detik jeda)`;
+    let statusMsg = global.t('multisend.validating', { n: uniqueNumbers.length }) + '\n';
+    statusMsg += global.t('multisend.validating_estimate', { sec: totalEstimate, n: uniqueNumbers.length, delay: SEND_DELAY / 1000 });
     if (duplicates.length > 0) {
-        statusMsg += `\n🔁 Terdeteksi *${duplicates.length} nomor duplikat* (otomatis digabung)`;
+        statusMsg += '\n' + global.t('multisend.validating_dupes', { n: duplicates.length });
     }
     await reply(statusMsg);
 
@@ -148,7 +136,7 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
         const remainNumbers = uniqueNumbers.length - done;
         if ((done % PROGRESS_EVERY === 0 || done === uniqueNumbers.length) && remainNumbers > 0) {
             const remainSec = Math.ceil((remainNumbers * (VALIDATE_DELAY + SEND_DELAY)) / 1000);
-            await reply(`⏳ Validasi *${done}/${uniqueNumbers.length}* nomor... perkiraan sisa ± *${remainSec} detik*`);
+            await reply(global.t('multisend.progress_validate', { done, total: uniqueNumbers.length, remain: remainSec }));
         }
         if (remainNumbers > 0) await delay(VALIDATE_DELAY);
     }
@@ -198,31 +186,31 @@ _Maksimal 20 nomor per panggilan. Bot otomatis memvalidasi apakah nomor terdafta
         const doneSend = i + 1;
         const remainCount = validTargets.length - doneSend;
         if (remainCount > 0 && (doneSend % PROGRESS_EVERY === 0)) {
-            await reply(`📤 Terkirim *${doneSend}/${validTargets.length}* nomor... perkiraan sisa ± *${Math.ceil((remainCount * SEND_DELAY) / 1000)} detik*`);
+            await reply(global.t('multisend.progress_send', { done: doneSend, total: validTargets.length, remain: Math.ceil((remainCount * SEND_DELAY) / 1000) }));
         }
         await delay(SEND_DELAY); // Jeda 5 detik per nomor (anti spam)
     }
 
-    let reportTxt = `📊 *LAPORAN PENGIRIMAN PESAN*\n\n`;
-    reportTxt += `• Total Input : *${cleaned.length} Nomor* (${uniqueNumbers.length} unik)\n`;
-    reportTxt += `• Terdaftar WA : *${validTargets.length} Nomor*\n`;
-    reportTxt += `• ✅ Berhasil Terkirim : *${success} Nomor*\n`;
-    if (failed > 0) reportTxt += `• ❌ Gagal Terkirim : *${failed} Nomor*\n`;
-    if (duplicates.length > 0) reportTxt += `• 🔁 Duplikat Digabung : *${duplicates.length} Nomor*\n`;
+    let reportTxt = global.t('multisend.report_header') + '\n\n';
+    reportTxt += global.t('multisend.report_total', { total: cleaned.length, unique: uniqueNumbers.length }) + '\n';
+    reportTxt += global.t('multisend.report_registered', { n: validTargets.length }) + '\n';
+    reportTxt += global.t('multisend.report_success', { n: success }) + '\n';
+    if (failed > 0) reportTxt += global.t('multisend.report_failed', { n: failed }) + '\n';
+    if (duplicates.length > 0) reportTxt += global.t('multisend.report_duplicates', { n: duplicates.length }) + '\n';
     const elapsed = Math.round((Date.now() - startedAt) / 1000);
-    reportTxt += `• ⏱️ Durasi Proses : *${elapsed} detik* (jeda ${SEND_DELAY / 1000} detik/nomor)\n`;
+    reportTxt += global.t('multisend.report_duration', { elapsed, delay: SEND_DELAY / 1000 }) + '\n';
 
     if (duplicates.length > 0) {
-        reportTxt += `\n🔁 *Nomor Duplikat (digabung jadi 1):*\n`;
+        reportTxt += '\n' + global.t('multisend.report_duplicates_header') + '\n';
         duplicates.forEach((d, idx) => {
-            reportTxt += `${idx + 1}. +${d.num} (muncul ${d.count}x)\n`;
+            reportTxt += global.t('multisend.report_duplicates_row', { i: idx + 1, num: d.num, count: d.count }) + '\n';
         });
     }
 
     if (notRegistered.length > 0) {
-        reportTxt += `\n⚠️ *Tidak Terdaftar di WhatsApp (${notRegistered.length}):*\n`;
+        reportTxt += '\n' + global.t('multisend.report_unregistered_header', { n: notRegistered.length }) + '\n';
         notRegistered.forEach((no, idx) => {
-            reportTxt += `${idx + 1}. +${no}\n`;
+            reportTxt += global.t('multisend.report_unregistered_row', { i: idx + 1, num: no }) + '\n';
         });
     }
 

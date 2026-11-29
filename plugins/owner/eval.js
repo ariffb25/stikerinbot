@@ -17,14 +17,17 @@ const handler = async (m, extra) => {
     // ─── 1. SHELL COMMAND ($ <cmd>) ───────────────────────────────────────────
     if (text.startsWith('$')) {
         const cmd = text.slice(1).trim();
-        if (!cmd) return reply('⚠️ Masukkan perintah bash. Contoh: *$ ls -la*');
+        if (!cmd) return reply(global.t('eval.no_bash'));
 
+        if (typeof m.react === 'function') { try { await m.react('⏳'); } catch (_) {} }
         try {
             const { stdout, stderr } = await execAsync(cmd, { timeout: 30000, maxBuffer: 1024 * 1024 });
-            const output = (stdout || stderr || 'Done (no output)').trim();
-            await reply(`💻 *BASH RESULT:*\n\`\`\`\n${output.substring(0, 3000)}\n\`\`\``);
+            const output = (stdout || stderr || global.t('exec.no_output')).trim();
+            await reply(global.t('eval.bash_result', { output: output.substring(0, 3000) }));
+            if (typeof m.react === 'function') { try { await m.react('✅'); } catch (_) {} }
         } catch (err) {
-            await reply(`❌ *BASH ERROR:*\n\`\`\`\n${(err.stdout || err.stderr || err.message).trim().substring(0, 3000)}\n\`\`\``);
+            await reply(global.t('eval.bash_error', { error: (err.stdout || err.stderr || err.message).trim().substring(0, 3000) }));
+            if (typeof m.react === 'function') { try { await m.react('❌'); } catch (_) {} }
         }
         return true;
     }
@@ -33,7 +36,7 @@ const handler = async (m, extra) => {
     if (text.startsWith('>') || text.startsWith('=>')) {
         const isExplicitReturn = text.startsWith('=>');
         let code = isExplicitReturn ? text.slice(2).trim() : text.slice(1).trim();
-        if (!code) return reply('⚠️ Masukkan kode JavaScript yang ingin di-eval. Contoh: *> m.chat*');
+        if (!code) return reply(global.t('eval.no_code'));
 
         const context = {
             m,
@@ -71,7 +74,7 @@ const handler = async (m, extra) => {
 
             await reply(output.substring(0, 3000));
         } catch (err) {
-            await reply(`❌ *EVAL ERROR:*\n\`\`\`\n${err.stack || err.message}\n\`\`\``);
+            await reply(global.t('eval.eval_error', { error: err.stack || err.message }));
         }
         return true;
     }

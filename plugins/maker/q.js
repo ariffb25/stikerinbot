@@ -4,7 +4,7 @@ import { downloadMedia, restoreMediaBuffers, loadMessageById } from '../../lib/s
 
 export default async function handler(m, { client, from, reply }) {
     if (!m.quoted) {
-        return reply('⚠️ Balas/reply pesan yang sedang me-reply pesan lain dengan *.q*');
+        return reply(global.t('q.no_reply'));
     }
 
     try {

@@ -3,7 +3,7 @@ import { downloadMedia, restoreMediaBuffers, loadMessageById } from '../../lib/s
 
 const handler = async (m, { client, from, reply }) => {
     if (!m.quoted) {
-        return reply('⚠️ Balas/reply pesan View-Once (Sekali Lihat) dengan caption *.rvo*');
+        return reply(global.t('error.no_viewonce'));
     }
 
     try {
@@ -21,7 +21,7 @@ const handler = async (m, { client, from, reply }) => {
 
         if (imageMsg) {
             const buf = await downloadMedia(targetMsg, client);
-            const caption = imageMsg.caption ? `🔓 *[View-Once Unlocked]*\n\n${imageMsg.caption}` : '🔓 *[View-Once Unlocked]*';
+            const caption = imageMsg.caption ? `${global.t('rvo.unlocked_label')}\n\n${imageMsg.caption}` : global.t('rvo.unlocked_label');
             await client.sendMessage(sendChat, {
                 image: buf,
                 mimetype: imageMsg.mimetype || 'image/jpeg',
@@ -29,7 +29,7 @@ const handler = async (m, { client, from, reply }) => {
             }, { quoted: { key: m.key } });
         } else if (videoMsg) {
             const buf = await downloadMedia(targetMsg, client);
-            const caption = videoMsg.caption ? `🔓 *[View-Once Unlocked]*\n\n${videoMsg.caption}` : '🔓 *[View-Once Unlocked]*';
+            const caption = videoMsg.caption ? `${global.t('rvo.unlocked_label')}\n\n${videoMsg.caption}` : global.t('rvo.unlocked_label');
             await client.sendMessage(sendChat, {
                 video: buf,
                 mimetype: videoMsg.mimetype || 'video/mp4',
@@ -43,7 +43,7 @@ const handler = async (m, { client, from, reply }) => {
                 ptt: audioMsg.ptt || false
             }, { quoted: { key: m.key } });
         } else {
-            return reply('⚠️ Media View-Once tidak ditemukan pada pesan yang dibalas.');
+            return reply(global.t('error.viewonce_media_not_found'));
         }
     } catch (err) {
         console.error('[RVO Error]', err);

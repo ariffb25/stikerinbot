@@ -1,19 +1,15 @@
 const handler = async (m, { client, text, reply }) => {
     const statusText = text ? text.trim() : '';
     if (!statusText) {
-        return reply(
-            `⚠️ Masukkan teks Bio/About baru!\n\n` +
-            `*Contoh:*\n` +
-            `• *.setbio Hai, saya menggunakan WhatsApp.*`
-        );
+        return reply(global.t('setbio.no_text'));
     }
 
     if (statusText.length > 139) {
-        return reply('⚠️ Teks bio terlalu panjang! WhatsApp membatasi status bio maksimal 139 karakter.');
+        return reply(global.t('setbio.too_long'));
     }
 
     await client.profile.setStatus(statusText);
-    return reply(`✅ *Bio berhasil diubah menjadi:*\n"${statusText}"`);
+    return reply(global.t('setbio.success', { bio: statusText }));
 };
 
 handler.help = ['setbio <teks>'];

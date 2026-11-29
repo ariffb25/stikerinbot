@@ -1,6 +1,6 @@
 const handler = async (m, { text, usedPrefix, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya dapat digunakan di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     if (!global.db?.data?.chats) {
@@ -16,27 +16,19 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
     const chat = global.db.data.chats[m.chat];
 
     if (!text) {
-        const currentCustom = chat.sDemote ? `\n\n*Pesan Saat Ini:*\n"${chat.sDemote}"` : '\n\n*Pesan Saat Ini:* (Bawaan default bot)';
-        return reply(`📝 *PENGATURAN PESAN DEMOTE*
-
-Gunakan perintah ini untuk mengatur teks saat ada Admin yang diturunkan jabatannya menjadi member biasa.${currentCustom}
-
-*Format Penggunaan:*
-${usedPrefix + command} <teks pesan>
-
-*Variabel yang bisa digunakan:*
-• *@user* : Men-tag member yang di-demote
-• *@subject* : Nama/judul grup ini
-• *@desc* : Deskripsi grup ini
-
-*Contoh:*
-${usedPrefix + command} 📉 Jabatan admin @user telah diturunkan menjadi Member biasa di @subject.`);
+        const currentCustom = chat.sDemote
+            ? global.t('setdemote.current', { msg: chat.sDemote })
+            : global.t('setdemote.current_default');
+        return reply(global.t('setdemote.usage', {
+            current: currentCustom,
+            cmd: usedPrefix + command
+        }));
     }
 
     chat.sDemote = text.trim();
     global.db.scheduleSave();
 
-    await reply('✅ *Pesan Demote Berhasil Disimpan!*\n\nNotifikasi penurunan admin di grup ini telah diperbarui.');
+    await reply(global.t('setdemote.saved'));
 };
 
 handler.command = ['setdemote', 'setd'];

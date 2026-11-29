@@ -2,15 +2,15 @@ import { resolveGroupAccess } from '../../lib/group_utils.js';
 
 const handler = async (m, { client, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya bisa dipakai di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     const access = await resolveGroupAccess(client, m);
     if (!access.isAdmin && !m.isOwner) {
-        return reply('⛔ Hanya Admin grup atau Owner yang bisa memerintahkan bot keluar!');
+        return reply(global.t('error.admin_only'));
     }
 
-    await reply('👋 *Selamat tinggal semuanya!* Bot keluar dari grup.');
+    await reply(global.t('group.leave_bye'));
     await client.group.leaveGroup([m.chat]);
 };
 

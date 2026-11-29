@@ -1,6 +1,6 @@
 const handler = async (m, { text, args, command, isOwner, reply }) => {
     if (!isOwner) {
-        return reply('⛔ Perintah ini khusus untuk *Owner bot / Jadibot*!');
+        return reply(global.t('owner.only'));
     }
 
     const chatId = m.chat;
@@ -14,21 +14,21 @@ const handler = async (m, { text, args, command, isOwner, reply }) => {
     // Logika unmute
     if (cmd === 'unmutebot' || action === 'off' || action === 'buka' || action === 'unmute') {
         if (!chatData.isMuted) {
-            return reply('ℹ️ Bot *tidak dalam kondisi mute* di chat ini.');
+            return reply(global.t('mutebot.not_muted'));
         }
         chatData.isMuted = false;
         global.db?.scheduleSave();
-        return reply('🔊 *BOT BERHASIL DI-UNMUTE!*\n\nBot sekarang aktif kembali dan dapat merespons perintah di chat ini.');
+        return reply(global.t('mutebot.unmuted'));
     }
 
     // Logika mute
     if (cmd === 'mutebot' || action === 'on' || action === 'mute') {
         if (chatData.isMuted) {
-            return reply('ℹ️ Bot *sudah dalam kondisi mute* di chat ini.\n\nKetik *.unmutebot* untuk mengaktifkan kembali.');
+            return reply(global.t('mutebot.already_muted'));
         }
         chatData.isMuted = true;
         global.db?.scheduleSave();
-        return reply('🔇 *BOT BERHASIL DI-MUTE!*\n\nBot dinonaktifkan di chat ini dan tidak akan merespons pesan/perintah member lain.\n\n_Ketik *.unmutebot* atau *.mutebot off* untuk mengaktifkan kembali._');
+        return reply(global.t('mutebot.muted'));
     }
 };
 

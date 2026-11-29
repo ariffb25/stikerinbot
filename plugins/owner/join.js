@@ -2,27 +2,27 @@ const INVITE_REGEX = /chat\.whatsapp\.com\/([0-9A-Za-z]{20,24})/i;
 
 const handler = async (m, { client, text, isOwner, reply }) => {
     if (!isOwner) {
-        return reply('⛔ Perintah ini khusus untuk Owner bot!');
+        return reply(global.t('owner.only'));
     }
 
     const input = (text || m.quoted?.text || '').trim();
     const match = input.match(INVITE_REGEX);
 
     if (!match) {
-        return reply(`⚠️ Masukkan tautan/link undangan grup WhatsApp yang valid!\n\n*Contoh:*\n• *.join https://chat.whatsapp.com/L1234567890ABCDEF12345*`);
+        return reply(global.t('join.no_link'));
     }
 
     const inviteCode = match[1];
 
     if (!client?.group?.joinGroupViaInvite) {
-        return reply('❌ Fitur join grup tidak didukung oleh instance client ini.');
+        return reply(global.t('join.no_support'));
     }
 
     const res = await client.group.joinGroupViaInvite(inviteCode);
         const groupJid = res?.jid || res?.id || (typeof res === 'string' ? res : '');
 
         if (!groupJid) {
-            return reply('✅ Permintaan bergabung grup telah dikirimkan / diproses.');
+            return reply(global.t('join.processed'));
         }
 
         if (!global.db.data.chats[groupJid]) {
@@ -31,12 +31,10 @@ const handler = async (m, { client, text, isOwner, reply }) => {
         global.db.data.chats[groupJid].joinedAt = Date.now();
         global.db.scheduleSave();
 
-        await reply(`🎉 *BOT BERHASIL MASUK GRUP!*\n\n• Target JID : *${groupJid}*`);
+        await reply(global.t('join.joined', { jid: groupJid }));
 
         try {
-            await client.sendMessage(groupJid, {
-                text: `👋 *Halo semuanya!*\n\nBot telah berhasil bergabung ke dalam grup.\nKetik *.menu* untuk melihat daftar fitur yang tersedia.`
-            });
+            await client.sendMessage(groupJid, { text: global.t('join.welcome') });
         } catch (e) {}
 };
 

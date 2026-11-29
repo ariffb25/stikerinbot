@@ -23,20 +23,20 @@ const handler = async (m, { client, text, command, reply }) => {
 
     try {
         if (cmd === 'getpp' || cmd === 'pp') {
-            await reply('⏳ Mengambil foto profil...');
+            await reply(global.t('getprofile.fetching_pp'));
             let ppResult = null;
             try {
                 ppResult = await client.profile.getProfilePicture(targetJid, 'image');
             } catch (_) {}
 
             if (!ppResult || !ppResult.url) {
-                return reply(`ℹ️ Pengguna *+${cleanPhone}* tidak memiliki foto profil atau menyembunyikannya (privasi).`);
+                return reply(global.t('getprofile.no_pp', { phone: cleanPhone }));
             }
 
             // Kirim gambar langsung via URL foto profil WhatsApp
             return await client.sendMessage(m.chat, {
                 image: { url: ppResult.url },
-                caption: `📸 *Foto Profil WhatsApp:*\n• User: *+${cleanPhone}*`
+                caption: global.t('getprofile.pp_caption', { phone: cleanPhone })
             }, { quoted: { key: m.key } });
         }
 
@@ -54,14 +54,10 @@ const handler = async (m, { client, text, command, reply }) => {
             }
 
             if (!bioText) {
-                return reply(`ℹ️ Bio / Tentang untuk *+${cleanPhone}* tidak tersedia atau disetel ke privasi.`);
+                return reply(global.t('getprofile.no_bio', { phone: cleanPhone }));
             }
 
-            return reply(
-                `📝 *STATUS / BIO WHATSAPP*\n\n` +
-                `• Nomor : *+${cleanPhone}*\n` +
-                `• Bio   : "${bioText}"`
-            );
+            return reply(global.t('getprofile.bio_result', { phone: cleanPhone, bio: bioText }));
         }
     } catch (err) {
         console.error('[Inspect Profile Error]', err);

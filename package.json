@@ -9,6 +9,7 @@
     "dev": "bun --watch index.js",
     "setup": "bash setup.sh",
     "test": "bun test",
+    "i18n:check": "bun scripts/check-i18n.js",
     "docs:update": "node scripts/sync-docs.js"
   },
   "dependencies": {

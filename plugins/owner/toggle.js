@@ -13,8 +13,6 @@ function setAutoReadStatusSetting(enabled) {
     fs.writeFileSync(SETTING_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
-const ON_MSG = '\u2705 *Auto-Read Status/Story AKTIF!*\nBot akan otomatis membaca setiap status WhatsApp yang masuk.';
-const OFF_MSG = '\u274c *Auto-Read Status/Story NONAKTIF!*';
 
 const handler = async (m, extra) => {
     const { args, command, reply, isOwner } = extra;
@@ -33,17 +31,17 @@ const handler = async (m, extra) => {
     if (sub === 'autoread') {
         const second = (args[1] || '').toLowerCase();
         if (second === 'status' || second === 'story' || second === 'sw') {
-            if (!isOwner) return reply('⛔ Hanya Owner bot yang dapat mengatur auto-read story!');
-            setAutoReadStatusSetting(isEnable);
-            return reply(isEnable ? ON_MSG : OFF_MSG);
-        }
-        return await botmodeHandler(m, extra);
-    }
-
-    if (sub === 'status' || sub === 'story' || sub === 'sw') {
-        if (!isOwner) return reply('⛔ Hanya Owner bot yang dapat mengatur auto-read story!');
+        if (!isOwner) return reply(global.t('owner.only'));
         setAutoReadStatusSetting(isEnable);
-        return reply(isEnable ? ON_MSG : OFF_MSG);
+        return reply(isEnable ? global.t('toggle.autoread_status_on') : global.t('toggle.autoread_status_off'));
+    }
+    return await botmodeHandler(m, extra);
+  }
+
+  if (sub === 'status' || sub === 'story' || sub === 'sw') {
+        if (!isOwner) return reply(global.t('owner.only'));
+        setAutoReadStatusSetting(isEnable);
+        return reply(isEnable ? global.t('toggle.autoread_status_on') : global.t('toggle.autoread_status_off'));
     }
 
     // ── FITUR KHUSUS GRUP (Bisa diatur oleh Admin Grup atau Owner) ───────────
@@ -55,7 +53,7 @@ const handler = async (m, extra) => {
         } catch (_) {}
 
         if (!access?.isAdmin && !isOwner) {
-            return reply('⛔ Hanya Admin grup atau Owner bot yang dapat mengubah pengaturan grup ini!');
+            return reply(global.t('toggle.group_admin_only'));
         }
 
         global.db.data.chats = global.db.data.chats || {};
@@ -65,38 +63,29 @@ const handler = async (m, extra) => {
         if (sub === 'welcome') {
             chatData.welcome = isEnable;
             global.db.scheduleSave();
-            return reply(`👋 Pesan sambutan (welcome) berhasil *${isEnable ? 'DIAKTIFKAN ✅' : 'DIMATIKAN ❌'}*.`);
+            return reply(global.t('toggle.welcome', { status: isEnable ? global.t('toggle.on') : global.t('toggle.off') }));
         }
         if (sub === 'leave' || sub === 'bye') {
             chatData.leave = isEnable;
             global.db.scheduleSave();
-            return reply(`👋 Pesan member keluar (leave) berhasil *${isEnable ? 'DIAKTIFKAN ✅' : 'DIMATIKAN ❌'}*.`);
+            return reply(global.t('toggle.leave', { status: isEnable ? global.t('toggle.on') : global.t('toggle.off') }));
         }
         if (sub === 'detect') {
             chatData.detect = isEnable;
             global.db.scheduleSave();
-            return reply(`🔔 Notifikasi promote/demote berhasil *${isEnable ? 'DIAKTIFKAN ✅' : 'DIMATIKAN ❌'}*.`);
+            return reply(global.t('toggle.detect', { status: isEnable ? global.t('toggle.on') : global.t('toggle.off') }));
         }
         if (sub === 'antilink' || sub === 'link') {
             chatData.antiLink = isEnable;
             global.db.scheduleSave();
-            return reply(`🔗 Anti-link grup berhasil *${isEnable ? 'DIAKTIFKAN ✅' : 'DIMATIKAN ❌'}*.`);
+            return reply(global.t('toggle.antilink', { status: isEnable ? global.t('toggle.on') : global.t('toggle.off') }));
         }
     }
 
     if (isOwner) {
-        await reply(`⚠️ *PENGATURAN TIDAK DIKENALI*
-
-*Pilihan Tersedia (Khusus Owner):*
-• *.on grup* / *.off grup* (Mode Respon Grup)
-• *.on bot* / *.off bot* (Mode Publik / Self)
-• *.on status* / *.off status* (Auto-Read Story)
-• *.on autoread* / *.off autoread* (Auto-Read Pesan)
-• *.on anticall* / *.off anticall* (Anti-Panggilan)`);
+        await reply(global.t('toggle.unknown_owner'));
     } else {
-        await reply(`⚠️ *PENGATURAN TIDAK DIKENALI*
-
-Pengaturan bot hanya dapat diubah oleh Owner.`);
+        await reply(global.t('toggle.unknown_user'));
     }
 };
 

@@ -43,8 +43,7 @@ const handler = async (m, { client, reply }) => {
         });
 
         await reply(
-            `⚠️ *ANTI-LINK AKTIF!*\n\n` +
-            `Maaf @${m.senderNumber}, link dilarang dikirim di grup ini. Pesanmu telah dihapus otomatis.`,
+            global.t('antilink.warn', { num: m.senderNumber }),
             { mentions: [m.sender] }
         );
         return true;

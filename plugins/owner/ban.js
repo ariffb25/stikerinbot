@@ -8,7 +8,7 @@ function cleanPhone(input) {
 }
 
 const handler = async (m, { client, from, text, args, isOwner, reply }) => {
-    if (!isOwner) return reply('⛔ Perintah ini khusus untuk Owner bot!');
+    if (!isOwner) return reply(global.t('owner.only'));
 
     let targetNum = '';
 
@@ -25,7 +25,7 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
     }
 
     if (!targetNum || targetNum.length < 10) {
-        return reply(`⚠️ Masukkan nomor target atau reply pesan user!\n\n*Contoh:*\n• *.ban 628123456789*\n• Reply pesan user dengan *.ban*`);
+        return reply(global.t('ban.no_target'));
     }
 
     const targetJid = `${targetNum}@s.whatsapp.net`;
@@ -38,7 +38,7 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
     }
     global.db.scheduleSave();
 
-    await reply(`🚫 *USER BERHASIL DIBANNED*\n\n• Target : *+${targetNum}*\n• Status : *Banned (Akses bot ditolak)*\n\n_Untuk membuka: *.unban +${targetNum}*_`);
+    await reply(global.t('ban.success', { num: targetNum }));
 };
 
 handler.command = ['ban', 'banned', 'banuser'];

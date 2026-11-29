@@ -23,15 +23,14 @@ const handler = async (m) => {
   const memUsage = (process.memoryUsage().rss / 1024 / 1024).toFixed(2);
   const latency = (performance.now() - start).toFixed(2);
 
-  const message =
-    `🚀 *PONG!*\n\n` +
-    `⚡ *Latency:* ${latency} ms\n` +
-    `⏱️ *Uptime:* ${days}d ${hours}h ${minutes}m ${seconds}s\n` +
-    `💻 *Runtime:* ${runtime}\n` +
-    `💾 *RAM Bot:* ${memUsage} MB / ${(os.totalmem() / 1024 / 1024 / 1024).toFixed(1)} GB\n` +
-    `🗄️ *Database:* ${config.database.type.toUpperCase()}`;
-
-  await m.reply(message);
+  await m.reply(global.t('ping.message', {
+    latency,
+    d: days, h: hours, m: minutes, s: seconds,
+    runtime,
+    used: memUsage,
+    total: (os.totalmem() / 1024 / 1024 / 1024).toFixed(1),
+    type: config.database.type.toUpperCase()
+  }));
 };
 
 handler.command = ['ping', 'speed', 'p'];

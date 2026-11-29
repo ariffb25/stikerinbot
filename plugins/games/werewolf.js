@@ -8,18 +8,7 @@ import {
   getGame, createGame, joinGame, leaveGame, startGame, stopGame, resendRole
 } from '../../lib/werewolf.js';
 
-const HELP =
-  '🐺 ✦ ━━ *WEREWOLF* ━━ ✦ 🐺\n\n' +
-  '*.ww start* — buka lobby baru (kamu jadi host)\n' +
-  '*.ww join* — gabung lobby\n' +
-  '*.ww leave* — keluar lobby\n' +
-  '*.ww players* — daftar pemain\n' +
-  '*.ww begin* — (host) mulai game\n' +
-  '*.ww stop* — (host) bubarin game\n' +
-  '*.ww roles* — penjelasan semua role & kubu\n' +
-  '*.ww myrole* — kirim ulang role kamu lewat DM\n\n' +
-  `Minimal ${MIN_PLAYERS} pemain, maksimal ${MAX_PLAYERS}.\n` +
-  'Aksi malam lewat *tombol di DM bot*, sidang siang lewat *tombol di grup*.';
+const HELP = () => global.t('ww.help', { min: MIN_PLAYERS, max: MAX_PLAYERS });
 
 function rolesText() {
   const section = (team) =>
@@ -28,12 +17,19 @@ function rolesText() {
       .map((r) => `${r.emoji} *${r.name}*\n${r.desc}`)
       .join('\n\n');
 
+  const teamSection = (team) => global.t('ww.roles_team', {
+    emoji: TEAM[team].emoji,
+    name: TEAM[team].name,
+    goal: TEAM[team].goal,
+    list: section(team)
+  });
+
   return (
-    '📖 ✦ ━━ *DAFTAR ROLE* ━━ ✦ 📖\n\n' +
-    `${TEAM.warga.emoji} *${TEAM.warga.name}*\n_${TEAM.warga.goal}_\n\n${section('warga')}\n\n` +
-    '━━━━━━━━━━━━━━━━━━\n\n' +
-    `${TEAM.wolf.emoji} *${TEAM.wolf.name}*\n_${TEAM.wolf.goal}_\n\n${section('wolf')}\n\n` +
-    '_Penyihir baru muncul mulai 6 pemain. Peramal melihat Penyihir sebagai warga biasa._'
+    global.t('ww.roles_header') +
+    teamSection('warga') +
+    global.t('ww.roles_divider') +
+    teamSection('wolf') +
+    global.t('ww.roles_footer')
   );
 }
 
@@ -47,7 +43,7 @@ function listPlayers(game) {
 
 const handler = async (m, { client, from, text, args, command, reply }) => {
   if (!m.isGroup) {
-    return reply('🐺 Werewolf cuma bisa dimainin di *grup*.');
+    return reply(global.t('ww.group_only'));
   }
 
   const sub = (args[0] || 'help').toLowerCase();
@@ -73,12 +69,12 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
         const isBotAdmin = Boolean(botPart?.isAdmin || botPart?.isSuperAdmin || botPart?.type === 'admin' || botPart?.type === 'superadmin');
 
         if (!isBotAdmin) {
-          const noAdminMsg = '⛔ *BOT HARUS MENJADI ADMIN GRUP!*\n\nUntuk bermain game Werewolf, bot wajib dijadikan *Admin grup* terlebih dahulu agar bot dapat mengatur giliran malam/siang serta mengawasi pemain yang gugur.';
+          const noAdminMsg = global.t('ww.bot_not_admin');
           const buttons = [
-            { text: '📖 Info Werewolf', id: '.ww' }
+            { text: global.t('ww.btn_info'), id: '.ww' }
           ];
           if (m.sendButtons) {
-            return await m.sendButtons(noAdminMsg, buttons, 'Werewolf • Perlu Admin');
+            return await m.sendButtons(noAdminMsg, buttons, global.t('ww.bt_admin_needed'));
           }
           return reply(noAdminMsg);
         }
@@ -88,81 +84,99 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
 
   switch (sub) {
     case 'start': {
-      if (game) return reply('Udah ada game/lobby di grup ini. *.ww join* buat gabung atau *.ww stop* (host) buat bubarin.');
+      if (game) return reply(global.t('ww.game_exists'));
       const g = createGame(m.chat, m.sender, playerName(m), client);
-      const textLobby = `🌑 ✦ ━━ *LOBBY DESA KELAM* ━━ ✦ 🌑\n\n` +
-        `_Kabut mulai turun. Siapa yang berani memasuki desa itu?_\n\n` +
-        `👑 Host: ${playerName(m)}\n` +
-        `Tekan tombol *Gabung* buat ikutan (min ${MIN_PLAYERS} pemain).\n` +
-        `Kalo udah cukup, host bisa mulai game.\n\n` +
-        `Pemain (${g.players.size}/${MIN_PLAYERS}):\n${listPlayers(g)}`;
+      const textLobby = global.t('ww.lobby_text', {
+        host: playerName(m),
+        min: MIN_PLAYERS,
+        count: g.players.size,
+        players: listPlayers(g)
+      });
 
       const buttons = [
-        { text: '🕯️ Gabung (.ww join)', id: '.ww join' },
-        ...(g.players.size >= MIN_PLAYERS ? [{ text: '⚔️ Mulai (.ww begin)', id: '.ww begin' }] : []),
-        { text: '📜 Roles (.ww roles)', id: '.ww roles' }
+        { text: global.t('ww.btn_join'), id: '.ww join' },
+        ...(g.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : []),
+        { text: global.t('ww.btn_roles'), id: '.ww roles' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textLobby, buttons, 'Werewolf • Lobby');
+        return await m.sendButtons(textLobby, buttons, global.t('ww.bt_lobby'));
       }
       return reply(textLobby);
     }
 
     case 'join': {
-      if (!game) return reply('Belum ada lobby. Ketik *.ww start* dulu.');
+      if (!game) return reply(global.t('ww.no_lobby'));
       const err = joinGame(game, m.sender, playerName(m));
       if (err) return reply(err);
       if (m.react) await m.react('✅');
 
       const isReady = game.players.size >= MIN_PLAYERS;
-      const readyNotice = isReady ? `\n\n✅ *Pemain sudah mencukupi (${game.players.size} pemain)!* Host (@${String(game.hostJid).split('@')[0]}) silakan tekan Mulai Game.` : '';
-      const textJoin = `🕯️ *${playerName(m)}* melangkah masuk ke desa...\n\nPemain (${game.players.size}/${MIN_PLAYERS}):\n${listPlayers(game)}${readyNotice}`;
+      const readyNotice = isReady ? global.t('ww.ready_notice', {
+        count: game.players.size,
+        host: String(game.hostJid).split('@')[0]
+      }) : '';
+      const textJoin = global.t('ww.join_text', {
+        name: playerName(m),
+        count: game.players.size,
+        min: MIN_PLAYERS,
+        players: listPlayers(game),
+        ready_notice: readyNotice
+      });
 
       const buttons = [
-        { text: '🕯️ Gabung (.ww join)', id: '.ww join' },
-        ...(isReady ? [{ text: '⚔️ Mulai (.ww begin)', id: '.ww begin' }] : []),
-        { text: '👣 Keluar (.ww leave)', id: '.ww leave' }
+        { text: global.t('ww.btn_join'), id: '.ww join' },
+        ...(isReady ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : []),
+        { text: global.t('ww.btn_leave'), id: '.ww leave' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textJoin, buttons, 'Werewolf • Lobby');
+        return await m.sendButtons(textJoin, buttons, global.t('ww.bt_lobby'));
       }
       return reply(textJoin);
     }
 
     case 'leave': {
-      if (!game) return reply('Belum ada lobby.');
+      if (!game) return reply(global.t('ww.no_lobby_bare'));
       const err = leaveGame(game, m.sender);
       if (err) return reply(err);
 
-      const textLeave = `👣 *${playerName(m)}* kabur meninggalkan desa.\n\nPemain (${game.players.size}/${MIN_PLAYERS}):\n${listPlayers(game)}`;
+      const textLeave = global.t('ww.leave_text', {
+        name: playerName(m),
+        count: game.players.size,
+        min: MIN_PLAYERS,
+        players: listPlayers(game)
+      });
       const buttons = [
-        { text: '🕯️ Gabung (.ww join)', id: '.ww join' },
-        ...(game.players.size >= MIN_PLAYERS ? [{ text: '⚔️ Mulai (.ww begin)', id: '.ww begin' }] : [])
+        { text: global.t('ww.btn_join'), id: '.ww join' },
+        ...(game.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : [])
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textLeave, buttons, 'Werewolf • Lobby');
+        return await m.sendButtons(textLeave, buttons, global.t('ww.bt_lobby'));
       }
       return reply(textLeave);
     }
 
     case 'players':
     case 'list': {
-      if (!game) return reply('Belum ada game di grup ini.');
+      if (!game) return reply(global.t('ww.no_game'));
       const rows = [...game.players.values()]
         .map((p, i) => `${i + 1}. ${p.name}${game.phase === 'running' ? (p.alive ? ' 🟢' : ' 💀') : ''}`)
         .join('\n');
-      const textPlayers = `🐺 *Pemain (${game.players.size})* — fase: ${game.phase}\n\n${rows}`;
+      const textPlayers = global.t('ww.players_text', {
+        count: game.players.size,
+        phase: game.phase,
+        rows
+      });
       const buttons = game.phase === 'lobby' ? [
-        { text: '🕯️ Gabung (.ww join)', id: '.ww join' },
-        ...(game.players.size >= MIN_PLAYERS ? [{ text: '⚔️ Mulai (.ww begin)', id: '.ww begin' }] : [])
+        { text: global.t('ww.btn_join'), id: '.ww join' },
+        ...(game.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : [])
       ] : [
-        { text: '📩 Cek Role Saya', id: '.ww myrole' }
+        { text: global.t('ww.btn_myrole'), id: '.ww myrole' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textPlayers, buttons, 'Werewolf • Pemain');
+        return await m.sendButtons(textPlayers, buttons, global.t('ww.bt_players'));
       }
       return reply(textPlayers);
     }
@@ -171,33 +185,33 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
     case 'role': {
       const textRoles = rolesText();
       const buttons = [
-        { text: '🐺 Buka Lobby (.ww start)', id: '.ww start' }
+        { text: global.t('ww.btn_start'), id: '.ww start' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textRoles, buttons, 'Werewolf • Roles');
+        return await m.sendButtons(textRoles, buttons, global.t('ww.bt_roles'));
       }
       return reply(textRoles);
     }
 
     case 'myrole': {
-      if (!game) return reply('Belum ada game di grup ini.');
+      if (!game) return reply(global.t('ww.no_game'));
       const err = await resendRole(game, m.sender);
       if (err) return reply(err);
       if (m.react) return m.react('📩');
-      return reply('Role telah dikirim ke DM.');
+      return reply(global.t('ww.role_sent'));
     }
 
     case 'begin': {
-      if (!game) return reply('Belum ada lobby. Ketik *.ww start* dulu.');
-      if (m.sender !== game.hostJid) return reply('Cuma host yang bisa mulai game.');
-      if (game.phase !== 'lobby') return reply('Game udah jalan.');
+      if (!game) return reply(global.t('ww.no_lobby'));
+      if (m.sender !== game.hostJid) return reply(global.t('ww.host_only_begin'));
+      if (game.phase !== 'lobby') return reply(global.t('ww.game_running'));
       if (game.players.size < MIN_PLAYERS) {
-        const textKurang = `Pemain kurang. Butuh minimal ${MIN_PLAYERS}, sekarang baru ${game.players.size}.`;
+        const textKurang = global.t('ww.kurang_text', { min: MIN_PLAYERS, count: game.players.size });
         const buttons = [
-          { text: '🕯️ Gabung (.ww join)', id: '.ww join' }
+          { text: global.t('ww.btn_join'), id: '.ww join' }
         ];
         if (m.sendButtons) {
-          return await m.sendButtons(textKurang, buttons, 'Werewolf • Butuh Pemain');
+          return await m.sendButtons(textKurang, buttons, global.t('ww.bt_needs_players'));
         }
         return reply(textKurang);
       }
@@ -211,28 +225,28 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
     }
 
     case 'stop': {
-      if (!game) return reply('Gak ada game di grup ini.');
-      if (m.sender !== game.hostJid) return reply('Cuma host yang bisa bubarin game.');
+      if (!game) return reply(global.t('ww.no_game_alt'));
+      if (m.sender !== game.hostJid) return reply(global.t('ww.host_only_stop'));
       stopGame(m.chat, client);
-      const textStop = '🛑 _Kabut menghilang. Desa itu kembali sunyi..._\nGame Werewolf dibubarin.';
+      const textStop = global.t('ww.stop_text');
       const buttons = [
-        { text: '🐺 Buka Lobby Baru', id: '.ww start' }
+        { text: global.t('ww.btn_new_lobby'), id: '.ww start' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textStop, buttons, 'Werewolf • Selesai');
+        return await m.sendButtons(textStop, buttons, global.t('ww.bt_done'));
       }
       return reply(textStop);
     }
 
     default: {
       const buttons = [
-        { text: '🌑 Buka Lobby (.ww start)', id: '.ww start' },
-        { text: '📖 Daftar Role (.ww roles)', id: '.ww roles' }
+        { text: global.t('ww.btn_menu'), id: '.ww start' },
+        { text: global.t('ww.btn_role_list'), id: '.ww roles' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(HELP, buttons, 'Werewolf • Menu');
+        return await m.sendButtons(HELP(), buttons, global.t('ww.bt_menu'));
       }
-      return reply(HELP);
+      return reply(HELP());
     }
   }
 };

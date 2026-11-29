@@ -65,38 +65,38 @@ const handler = async (m, { from, args, isOwner, reply, getPlugins }) => {
     // 1. KATEGORI SPESIFIK
     if (requestedCategory && categories.has(requestedCategory)) {
         const cmdList = categories.get(requestedCategory);
-        let catText = `📖 *MENU KATEGORI: ${requestedCategory}*\n\n`;
+        let catText = global.t('menu.cat_header', { cat: requestedCategory }) + '\n\n';
         catText += formatCategoryBlock(requestedCategory, cmdList);
-        catText += `_Ketik *.menu* untuk melihat semua kategori._`;
+        catText += global.t('menu.cat_footer');
         return reply(catText.trim());
     }
 
     // 2. MENU ALL
     if (requestedCategory === 'ALL' || requestedCategory === 'SEMUA') {
-        let allText = `📖 *SEMUA PERINTAH BOT*\n\n`;
+        let allText = global.t('menu.all_header') + '\n\n';
         for (const [catName, cmdList] of categories.entries()) {
             allText += formatCategoryBlock(catName, cmdList);
         }
-        allText += `_Ketik nama perintah dengan awalan titik (contoh: *.ping*)_`;
+        allText += global.t('menu.all_footer');
         return reply(allText.trim());
     }
 
     // 3. MENU UTAMA
-    let summaryText = `📖 *DAFTAR KATEGORI MENU*\n\n`;
+    let summaryText = global.t('menu.header') + '\n\n';
     for (const [catName, cmdList] of categories.entries()) {
-        summaryText += `• *.menu ${catName.toLowerCase()}* (${cmdList.length} fitur)\n`;
+        summaryText += global.t('menu.cat_entry', { cat: catName.toLowerCase(), n: cmdList.length }) + '\n';
     }
-    summaryText += `• *.menu all* (Tampilkan semua)\n\n`;
-    summaryText += `_Ketik *.menu [kategori]* atau klik tombol di bawah._`;
+    summaryText += global.t('menu.show_all') + '\n\n';
+    summaryText += global.t('menu.summary_footer');
 
     const quickButtons = [
-        { id: '.menu all', text: '📖 Semua Menu' },
-        { id: '.claim', text: '🎁 Klaim Harian' },
-        { id: '.ping', text: '⚡ Ping Status' }
+        { id: '.menu all', text: global.t('btn.all_menu') },
+        { id: '.claim', text: global.t('btn.claim') },
+        { id: '.ping', text: global.t('btn.ping') }
     ];
 
     if (m.sendButtons) {
-        return await m.sendButtons(summaryText.trim(), quickButtons, 'AMBATRON • Menu Utama');
+        return await m.sendButtons(summaryText.trim(), quickButtons, global.t('btn.title_menu'));
     }
 
     await reply(summaryText.trim());

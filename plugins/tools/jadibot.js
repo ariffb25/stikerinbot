@@ -13,14 +13,14 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
         if (targetNumber.startsWith('08')) targetNumber = '628' + targetNumber.slice(2);
 
         if (!isOwner && text && targetNumber !== senderJid.split('@')[0]) {
-            return reply('⛔ Hanya Owner utama yang dapat mematikan bot milik orang lain!');
+            return reply(global.t('jadibot.owner_only_stop'));
         }
 
         const stopped = await stopJadiBot(targetNumber);
         return reply(
             stopped
-                ? `✅ *BERHASIL STOP JADIBOT*\n\nSesi untuk nomor *+${targetNumber}* telah dihentikan, dihapus dari memori, dan file datanya dibersihkan.`
-                : `⚠️ Sesi jadibot untuk nomor *+${targetNumber}* tidak ditemukan atau sudah tidak aktif.`
+                ? global.t('jadibot.stop_success', { num: targetNumber })
+                : global.t('jadibot.stop_not_found', { num: targetNumber })
         );
     }
 
@@ -28,17 +28,19 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
     if (cmd === 'listjadibot' || cmd === 'jadibotlist') {
         const list = listJadiBot();
         if (list.length === 0) {
-            return reply('ℹ️ Belum ada sub-bot / kloning jadibot yang aktif saat ini.');
+            return reply(global.t('jadibot.list_empty'));
         }
 
-        let txt = `🤖 *DAFTAR SUB-BOT JADIBOT AKTIF* (${list.length})\n\n`;
+        let txt = global.t('jadibot.list_header', { n: list.length }) + '\n\n';
         for (const item of list) {
-            txt += `• *+${item.number}*\n`;
-            txt += `  ➥ Nama: ${item.name}\n`;
-            txt += `  ➥ Status: ${item.isOnline ? '🟢 Online' : '🔴 Terputus'}\n`;
-            txt += `  ➥ Sesi: ${item.sessionName}\n\n`;
+            txt += global.t('jadibot.list_row', {
+                num: item.number,
+                name: item.name,
+                status: item.isOnline ? global.t('jadibot.online') : global.t('jadibot.offline'),
+                session: item.sessionName,
+            }) + '\n\n';
         }
-        txt += `_Ketik *.stopjadibot [nomor]* untuk mematikan sesi._`;
+        txt += global.t('jadibot.list_footer');
         return reply(txt.trim());
     }
 
@@ -65,10 +67,10 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
     if (targetNumber.startsWith('08')) targetNumber = '628' + targetNumber.slice(2);
 
     if (!targetNumber || targetNumber.length < 10) {
-        return reply(`⚠️ Format salah!\n\n*Contoh Penggunaan:*\n• *.jadibot 628xxxxxxxxxx* (Pairing Code)\n• *.jadibot scan* (QR Scan)\n• *.jadibot pairing* (Pairing Code nomor pengirim)\n• *.stopjadibot* (Hentikan sesi)\n• *.listjadibot* (Lihat daftar sub-bot)`);
+        return reply(global.t('jadibot.format_error'));
     }
 
-    await reply(`⏳ Sedang menyiapkan sesi *${mode.toUpperCase()}* jadibot untuk nomor *+${targetNumber}*...\n_Proses berlaku selama 30 detik._`);
+    await reply(global.t('jadibot.starting', { mode: mode.toUpperCase(), num: targetNumber }));
 
     try {
         await createJadiBotSession(client, msg, targetNumber, mode);

@@ -16,11 +16,11 @@ const handler = async (m, { client, text, command, reply }) => {
         let contentToSend;
 
         if (isImage || isVideo || isAudio) {
-            await reply('⏳ Mengunduh media dan mengunggah status WhatsApp...');
+            await reply(global.t('upsw.downloading'));
             const mediaBuf = await targetMsg.download();
 
             if (!mediaBuf || !mediaBuf.length) {
-                return reply('❌ Buffer media kosong.');
+                return reply(global.t('upsw.empty_media'));
             }
 
             const caption = text ? text.trim() : (targetMsg.text || '');
@@ -48,12 +48,7 @@ const handler = async (m, { client, text, command, reply }) => {
             // Text status
             const statusText = (text || m.quoted?.text || '').trim();
             if (!statusText) {
-                return reply(
-                    `📢 *CARA UPLOAD STATUS WHATSAPP*\n\n` +
-                    `• *.upsw <teks>* — Buat status teks\n` +
-                    `• *.upsw* (Reply foto/video/VN) — Upload status media\n\n` +
-                    `_Contoh: *.upsw Halo semua, ini status dari bot!*_`
-                );
+                return reply(global.t('upsw.usage'));
             }
 
             contentToSend = {
@@ -67,7 +62,7 @@ const handler = async (m, { client, text, command, reply }) => {
         });
 
         const msgId = res?.messageId || res?.key?.id || '';
-        return reply(`✅ *Status WhatsApp berhasil dipublikasikan!*${msgId ? `\n• Status ID: ${msgId}` : ''}\n• Terkirim ke: *${recipients.length}* penerima`);
+        return reply(global.t('upsw.success', { msg_id: msgId ? global.t('upsw.status_id', { id: msgId }) : '', n: recipients.length }));
 };
 
 handler.help = ['upsw [teks/reply media]'];

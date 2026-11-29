@@ -1,6 +1,6 @@
 const handler = async (m, { text, usedPrefix, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya dapat digunakan di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     if (!global.db?.data?.chats) {
@@ -16,29 +16,20 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
     const chat = global.db.data.chats[m.chat];
 
     if (!text) {
-        const currentCustom = chat.sWelcome ? `\n\n*Pesan Saat Ini:*\n"${chat.sWelcome}"` : '\n\n*Pesan Saat Ini:* (Bawaan default bot)';
-        return reply(`📝 *PENGATURAN PESAN WELCOME*
-
-Gunakan perintah ini untuk mengatur teks sambutan member baru.${currentCustom}
-
-*Format Penggunaan:*
-${usedPrefix + command} <teks pesan>
-
-*Variabel yang bisa digunakan:*
-• *@user* : Men-tag member yang baru bergabung
-• *@subject* : Nama/judul grup ini
-• *@desc* : Deskripsi grup ini
-
-*Contoh:*
-${usedPrefix + command} Halo kak @user! Selamat datang di @subject. Jangan lupa baca deskripsi ya:
-@desc`);
+        const currentCustom = chat.sWelcome
+            ? global.t('setwelcome.current', { msg: chat.sWelcome })
+            : global.t('setwelcome.current_default');
+        return reply(global.t('setwelcome.usage', {
+            current: currentCustom,
+            cmd: usedPrefix + command
+        }));
     }
 
     chat.sWelcome = text.trim();
     chat.welcome = true;
     global.db.scheduleSave();
 
-    await reply('✅ *Pesan Welcome Berhasil Disimpan!*\n\nFitur welcome di grup ini otomatis diaktifkan.');
+    await reply(global.t('setwelcome.saved'));
 };
 
 handler.command = ['setwelcome', 'setw'];

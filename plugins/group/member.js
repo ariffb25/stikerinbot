@@ -8,15 +8,15 @@ import {
 
 const handler = async (m, { client, args, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya bisa dipakai di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     const access = await resolveGroupAccess(client, m);
     if (!access.isAdmin && !m.isOwner) {
-        return reply('⛔ Hanya Admin grup atau Owner yang bisa memakai perintah ini!');
+        return reply(global.t('error.admin_only'));
     }
     if (!access.isBotAdmin && !m.isOwner) {
-        return reply('⚠️ Jadikan bot sebagai *Admin grup* dulu supaya bisa mengelola anggota.');
+        return reply(global.t('error.bot_not_admin'));
     }
 
     const cmd = (command || '').toLowerCase();
@@ -32,11 +32,11 @@ const handler = async (m, { client, args, command, reply }) => {
                 const target = targetJid || (args[0] ? resolveTarget(m, args[0]) : '');
                 const n = target ? numFromJid(target) : '';
                 if (!target || !n || n.length < 8) {
-                    return reply('⚠️ Masukkan nomor yang valid atau tag/reply pengguna yang ingin ditambahkan.\nContoh: *.add 085123456789* atau *.add 6285123456789*');
+                    return reply(global.t('member.add_invalid'));
                 }
 
                 if (findParticipantByJid(access.meta, target)) {
-                    return reply(`ℹ️ *+${n}* sudah berada di dalam grup ini.`);
+                    return reply(global.t('member.add_already_in', { n }));
                 }
 
                 const results = await client.group.addParticipants(m.chat, [target]);
@@ -46,7 +46,7 @@ const handler = async (m, { client, args, command, reply }) => {
 
                 if (statusCode === 200 || res?.status === 'ok') {
                     invalidateGroupCache(m.chat);
-                    return reply(`✅ *+${n}* berhasil ditambahkan ke grup.`);
+                    return reply(global.t('member.add_success', { n }));
                 }
 
                 if (statusCode === 403) {
@@ -57,49 +57,41 @@ const handler = async (m, { client, args, command, reply }) => {
                         if (codeStr) inviteLink = `https://chat.whatsapp.com/${codeStr}`;
                     } catch (_) {}
 
-                    const groupName = access.meta?.subject || 'Grup WhatsApp';
+                    const groupName = access.meta?.subject || global.t('common.group_default');
                     let sentPrivate = false;
 
                     if (inviteLink) {
                         try {
                             await client.sendMessage(target, {
-                                text: `👋 Halo!\nAnda diundang oleh Admin untuk bergabung ke grup *${groupName}*:\n🔗 ${inviteLink}`
+                                text: global.t('member.invite_dm', { group: groupName, link: inviteLink })
                             });
                             sentPrivate = true;
                         } catch (_) {}
                     }
 
                     if (sentPrivate) {
-                        return reply(
-                            `⚠️ Tidak dapat menambahkan *+${n}* secara langsung karena setelan privasi WhatsApp akun tersebut.\n\n` +
-                            `📩 *Link undangan grup telah otomatis dikirimkan ke chat pribadi mereka.*`
-                        );
+                        return reply(global.t('member.add_privacy_sent', { n }));
                     } else if (inviteLink) {
-                        return reply(
-                            `⚠️ Tidak dapat menambahkan *+${n}* secara langsung karena setelan privasi akun tersebut.\n\n` +
-                            `🔗 Silakan bagikan link undangan grup ini ke mereka:\n${inviteLink}`
-                        );
+                        return reply(global.t('member.add_privacy_link', { n, link: inviteLink }));
                     } else {
-                        return reply(
-                            `⚠️ Tidak dapat menambahkan *+${n}* secara langsung karena setelan privasi akun WhatsApp mereka (Undangan hanya dapat melalui link grup).`
-                        );
+                        return reply(global.t('member.add_privacy_nolink', { n }));
                     }
                 }
 
                 if (statusCode === 408) {
-                    return reply(`⚠️ *+${n}* baru saja keluar dari grup ini sehingga tidak dapat langsung dimasukkan kembali. Silakan undang melalui link grup.`);
+                    return reply(global.t('member.add_recently_left', { n }));
                 }
 
                 if (statusCode === 409) {
-                    return reply(`ℹ️ *+${n}* sudah berada di dalam grup ini.`);
+                    return reply(global.t('member.add_already_in', { n }));
                 }
 
                 if (statusCode === 401) {
-                    return reply(`⚠️ Tidak dapat menambahkan *+${n}*. Pengguna memblokir bot atau setelan privasi membatasi undangan.`);
+                    return reply(global.t('member.add_blocked', { n }));
                 }
 
                 if (statusCode === 400) {
-                    return reply(`⚠️ Nomor *+${n}* tidak valid atau belum terdaftar di WhatsApp.`);
+                    return reply(global.t('member.add_invalid_number', { n }));
                 }
 
                 throw new Error(`Gagal menambahkan +${n} (WhatsApp status code: ${statusCode})`);
@@ -107,9 +99,9 @@ const handler = async (m, { client, args, command, reply }) => {
 
             case 'kick':
             case 'tendang': {
-                if (!targetAddr) return reply('⚠️ Tag/reply anggota yang mau dikeluarkan.\nContoh: *.kick @user*');
+                if (!targetAddr) return reply(global.t('member.kick_no_target'));
                 if (targetPart && (targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply('⛔ Tidak bisa mengeluarkan sesama Admin grup.');
+                    return reply(global.t('member.kick_is_admin'));
                 }
                 const res = await client.group.removeParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
@@ -117,14 +109,14 @@ const handler = async (m, { client, args, command, reply }) => {
                     throw new Error(`Gagal mengeluarkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
-                return reply(`✅ *+${targetNum}* telah dikeluarkan dari grup.`);
+                return reply(global.t('member.kick_success', { n: targetNum }));
             }
 
             case 'promote':
             case 'naik': {
-                if (!targetAddr) return reply('⚠️ Tag/reply anggota yang mau dinaikkan jadi Admin.');
+                if (!targetAddr) return reply(global.t('member.promote_no_target'));
                 if (targetPart && (targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply('ℹ️ Dia sudah menjadi Admin grup.');
+                    return reply(global.t('member.promote_already'));
                 }
                 const res = await client.group.promoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
@@ -132,14 +124,14 @@ const handler = async (m, { client, args, command, reply }) => {
                     throw new Error(`Gagal menaikkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
-                return reply(`👑 *+${targetNum}* sekarang menjadi Admin grup.`);
+                return reply(global.t('member.promote_success', { n: targetNum }));
             }
 
             case 'demote':
             case 'turun': {
-                if (!targetAddr) return reply('⚠️ Tag/reply admin yang mau diturunkan.');
+                if (!targetAddr) return reply(global.t('member.demote_no_target'));
                 if (targetPart && !(targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply('ℹ️ Dia bukan Admin grup.');
+                    return reply(global.t('member.demote_not_admin'));
                 }
                 const res = await client.group.demoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
@@ -147,7 +139,7 @@ const handler = async (m, { client, args, command, reply }) => {
                     throw new Error(`Gagal menurunkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
                 }
                 invalidateGroupCache(m.chat);
-                return reply(`⬇️ *+${targetNum}* tidak lagi menjadi Admin grup.`);
+                return reply(global.t('member.demote_success', { n: targetNum }));
             }
         }
     } catch (e) {

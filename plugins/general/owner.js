@@ -3,11 +3,11 @@ const handler = async (m, { client, from, reply }) => {
     const ownerNum = ownerList[0];
 
     if (!ownerNum) {
-        return reply('⚠️ Nomor owner belum dikonfigurasi di file .env');
+        return reply(global.t('owner.not_configured'));
     }
 
     const cleanNum = String(ownerNum).replace(/[^0-9]/g, '');
-    const displayName = 'Owner AMBATRON';
+    const displayName = global.t('common.owner_card');
     const vcard = 'BEGIN:VCARD\n'
         + 'VERSION:3.0\n'
         + `FN:${displayName}\n`
@@ -24,7 +24,7 @@ const handler = async (m, { client, from, reply }) => {
         }, { quoted: { key: m.key } });
     } catch (err) {
         console.error('[Owner Contact Error]', err.message);
-        await reply(`👤 *Kontak Owner:* wa.me/${cleanNum}`);
+        await reply(global.t('owner.contact_fallback', { num: cleanNum }));
     }
 };
 

@@ -11,9 +11,9 @@ function formatRemaining(ms) {
 }
 
 const handler = async (m, { reply }) => {
-    if (!global.db?.data?.users) return reply('Database pengguna belum siap.');
+    if (!global.db?.data?.users) return reply(global.t('error.db_not_ready'));
     const user = global.db.data.users[m.sender];
-    if (!user) return reply('User belum terdaftar di database.');
+    if (!user) return reply(global.t('error.user_not_found'));
 
     const now = Date.now();
     const lastClaim = user.lastClaim || 0;
@@ -21,7 +21,7 @@ const handler = async (m, { reply }) => {
 
     if (diff < COOLDOWN_MS) {
         const remaining = COOLDOWN_MS - diff;
-        return reply(`⏳ Kamu sudah melakukan klaim hari ini!\nSilakan tunggu *${formatRemaining(remaining)}* lagi untuk klaim berikutnya.`);
+        return reply(global.t('claim.cooldown', { remaining: formatRemaining(remaining) }));
     }
 
     user.exp = (user.exp || 0) + CLAIM_EXP;
@@ -33,26 +33,23 @@ const handler = async (m, { reply }) => {
 
     if (user.exp >= neededExp) {
         user.level = currentLevel + 1;
-        levelUpText = `\n🆙 *LEVEL UP!* Selamat, kamu naik ke *Level ${user.level}*!`;
+        levelUpText = global.t('claim.levelup', { level: user.level });
     }
 
     global.db.scheduleSave();
 
-    const successText = `🎁 *KLAIM HARIAN BERHASIL!*\n\n` +
-        `• Bonus Didapat : *+${CLAIM_EXP} EXP*\n` +
-        `• Level Sekarang: *${user.level || 1}*\n` +
-        `• Total EXP     : *${user.exp.toLocaleString('id-ID')} EXP*` +
+    const successText = global.t('claim.success', { exp: CLAIM_EXP, level: user.level || 1, total: user.exp.toLocaleString('id-ID') }) +
         levelUpText +
-        `\n\n_Kembali lagi besok untuk klaim bonus harian berikutnya!_`;
+        global.t('claim.footer');
 
     const buttons = [
-        { id: '.menu', text: '📖 Menu Bot' },
-        { id: '.profile', text: '📊 Cek Profil' },
-        { id: '.lb', text: '🏆 Leaderboard' }
+        { id: '.menu', text: global.t('btn.menu') },
+        { id: '.profile', text: global.t('btn.profile') },
+        { id: '.lb', text: global.t('btn.leaderboard') }
     ];
 
     if (m.sendButtons) {
-        return await m.sendButtons(successText, buttons, 'AMBATRON • Daily Claim');
+        return await m.sendButtons(successText, buttons, global.t('btn.title_claim'));
     }
 
     await reply(successText);

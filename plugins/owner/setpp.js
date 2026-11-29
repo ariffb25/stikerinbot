@@ -35,7 +35,7 @@ const handler = async (m, { client, command, reply }) => {
 
     if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
             await client.profile.deleteProfilePicture();
-            return reply('✅ *Foto profil berhasil dihapus!* (Kembali ke avatar default).');
+            return reply(global.t('setpp.deleted'));
         }
 
         // setpp
@@ -44,21 +44,23 @@ const handler = async (m, { client, command, reply }) => {
         const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
 
         if (!isImage) {
-            return reply('⚠️ Balas/reply atau kirim foto dengan perintah *.setpp* untuk mengganti foto profil.');
+            return reply(global.t('setpp.no_image'));
         }
 
-        await reply('⏳ Sedang memproses dan memperbarui foto profil...');
+        await reply(global.t('setpp.processing'));
 
         let mediaBuf = await targetMsg.download();
 
         if (!mediaBuf || !mediaBuf.length) {
-            return reply('❌ Gagal memuat buffer gambar media.');
+            return reply(global.t('setpp.empty_buffer'));
         }
 
         const jpegBuf = await toSquareJpeg(mediaBuf);
         const picId = await client.profile.setProfilePicture(new Uint8Array(jpegBuf));
 
-        return reply(`✅ *Foto profil berhasil diperbarui!*${picId ? `\n• Picture ID: ${picId}` : ''}`);
+        return reply(global.t('setpp.success', {
+            pic_id: picId ? global.t('setpp.pic_id_suffix', { id: picId }) : ''
+        }));
 };
 
 handler.help = ['setpp', 'delpp'];

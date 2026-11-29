@@ -1,15 +1,11 @@
 const handler = async (m, { client, text, reply }) => {
     const name = text ? text.trim() : '';
     if (!name) {
-        return reply(
-            `⚠️ Masukkan nama tampilan (pushName) baru!\n\n` +
-            `*Contoh:*\n` +
-            `• *.setname Nama Saya*`
-        );
+        return reply(global.t('setname.no_text'));
     }
 
     if (name.length > 25) {
-        return reply('⚠️ Nama tampilan terlalu panjang! Maksimal 25 karakter.');
+        return reply(global.t('setname.too_long'));
     }
 
     await client.profile.setPushName(name);
@@ -18,7 +14,7 @@ const handler = async (m, { client, text, reply }) => {
         client.user.name = name;
     }
 
-    return reply(`✅ *Nama tampilan berhasil diubah menjadi:* *${name}*`);
+    return reply(global.t('setname.success', { name }));
 };
 
 handler.help = ['setname <nama>'];

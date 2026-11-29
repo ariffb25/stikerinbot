@@ -1,6 +1,6 @@
 const handler = async (m, { text, usedPrefix, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya dapat digunakan di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     if (!global.db?.data?.chats) {
@@ -16,27 +16,19 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
     const chat = global.db.data.chats[m.chat];
 
     if (!text) {
-        const currentCustom = chat.sPromote ? `\n\n*Pesan Saat Ini:*\n"${chat.sPromote}"` : '\n\n*Pesan Saat Ini:* (Bawaan default bot)';
-        return reply(`📝 *PENGATURAN PESAN PROMOTE*
-
-Gunakan perintah ini untuk mengatur teks saat ada member yang diangkat menjadi Admin grup.${currentCustom}
-
-*Format Penggunaan:*
-${usedPrefix + command} <teks pesan>
-
-*Variabel yang bisa digunakan:*
-• *@user* : Men-tag member yang di-promote
-• *@subject* : Nama/judul grup ini
-• *@desc* : Deskripsi grup ini
-
-*Contoh:*
-${usedPrefix + command} 🎉 Selamat @user telah dipromosikan menjadi Admin di @subject!`);
+        const currentCustom = chat.sPromote
+            ? global.t('setpromote.current', { msg: chat.sPromote })
+            : global.t('setpromote.current_default');
+        return reply(global.t('setpromote.usage', {
+            current: currentCustom,
+            cmd: usedPrefix + command
+        }));
     }
 
     chat.sPromote = text.trim();
     global.db.scheduleSave();
 
-    await reply('✅ *Pesan Promote Berhasil Disimpan!*\n\nNotifikasi kenaikan admin di grup ini telah diperbarui.');
+    await reply(global.t('setpromote.saved'));
 };
 
 handler.command = ['setpromote', 'setp'];

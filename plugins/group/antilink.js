@@ -2,7 +2,7 @@ import { resolveGroupAccess } from '../../lib/group_utils.js';
 
 const handler = async (m, { args, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Fitur anti-link hanya berlaku di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     if (!global.db.data.chats[m.chat]) {
@@ -13,23 +13,22 @@ const handler = async (m, { args, command, reply }) => {
     const sub = (args[0] || '').toLowerCase();
 
     if (!sub || !['on', 'off', 'nyala', 'mati', 'status'].includes(sub)) {
-        return reply(
-            `🔗 *ANTI-LINK GRUP*\n\n` +
-            `Status saat ini: *${chat.antiLink ? 'AKTIF ✅' : 'NONAKTIF ❌'}*\n\n` +
-            `• *.${command} on* — aktifkan\n` +
-            `• *.${command} off* — matikan\n\n` +
-            `Saat aktif, link dari anggota non-admin otomatis dihapus.`
-        );
+        const txt = global.t('antilink.status_header') + '\n\n' +
+            global.t('antilink.current_status', { status: chat.antiLink ? global.t('antilink.status_active') : global.t('antilink.status_inactive') }) + '\n\n' +
+            global.t('antilink.hint_on', { cmd: command }) + '\n' +
+            global.t('antilink.hint_off', { cmd: command }) + '\n\n' +
+            global.t('antilink.desc');
+        return reply(txt);
     }
 
     if (sub === 'status') {
-        return reply(`🔗 Anti-link sekarang: *${chat.antiLink ? 'AKTIF ✅' : 'NONAKTIF ❌'}*`);
+        return reply(global.t('antilink.query_status', { status: chat.antiLink ? global.t('antilink.status_active') : global.t('antilink.status_inactive') }));
     }
 
     chat.antiLink = ['on', 'nyala'].includes(sub);
     global.db.scheduleSave();
 
-    return reply(`🔗 Anti-link berhasil *${chat.antiLink ? 'DIAKTIFKAN ✅' : 'DIMATIKAN ❌'}*.`);
+    return reply(global.t('antilink.toggled', { status: chat.antiLink ? global.t('antilink.status_active') : global.t('antilink.status_inactive') }));
 };
 
 handler.command = ['antilink', 'antilinkgc', 'nolink'];

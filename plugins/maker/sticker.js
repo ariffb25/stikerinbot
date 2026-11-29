@@ -11,7 +11,7 @@ const handler = async (m, { client, from, reply }) => {
     else if (q.msg?.mimetype?.startsWith('video/')) actualType = 'video';
 
     if (!actualType) {
-        return reply('⚠️ Kirim foto/video (maks 14s) dengan caption *.s* atau reply media dengan *.s*');
+        return reply(global.t('error.no_media'));
     }
 
     const buffer = await q.download();

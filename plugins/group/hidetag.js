@@ -7,7 +7,7 @@ const getNumberFromJid = (jid) => String(jid).replace(/@.+/, '').split(':')[0].r
 
 const handler = async (m, { client, from, text, command, reply, isOwner }) => {
     if (!m.isGroup) {
-        return reply('❌ Perintah ini hanya dapat digunakan di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     const cmd = (command || '').toLowerCase();
@@ -22,7 +22,7 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
     }
 
     if (!participants.length) {
-        return reply('❌ Gagal mengambil daftar anggota grup.');
+        return reply(global.t('hidetag.fetch_fail'));
     }
 
     // 2. Cek permission Admin — mendukung Zapo (isAdmin/isSuperAdmin boolean) + LID addressing
@@ -51,7 +51,7 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
     );
 
     if (!isGroupAdmin && !isOwner && !m.isOwner) {
-        return reply('⛔ Hanya Admin grup atau Owner yang dapat menggunakan perintah ini!');
+        return reply(global.t('error.admin_only'));
     }
 
     // 3. Susun daftar mention JID
@@ -66,7 +66,7 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
         });
 
     if (!mentionedJids.length) {
-        return reply('❌ Tidak ada anggota grup yang dapat di-tag.');
+        return reply(global.t('hidetag.no_members'));
     }
 
     // 4. Susun pesan respon
@@ -74,12 +74,12 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
     let targetMedia = null;
 
     if (cmd === 'tagall') {
-        const header = text ? `*✧ T A G A L L ✧*\n\n${text}\n${READ_MORE}\n` : `*✧ T A G A L L ✧*\n${READ_MORE}\n`;
+        const header = text ? `${global.t('hidetag.tagall_header')}\n\n${text}\n${READ_MORE}\n` : `${global.t('hidetag.tagall_header')}\n${READ_MORE}\n`;
         const list = mentionedJids.map(jid => `• @${getNumberFromJid(jid)}`).join('\n');
         responseText = header + list;
     } else if (cmd === 'everyone') {
-        const prompt = text || 'Pemberitahuan penting!';
-        responseText = `📢 *@everyone*\n\n${prompt}`;
+        const prompt = text || global.t('hidetag.everyone_default');
+        responseText = global.t('hidetag.everyone_header') + '\n\n' + prompt;
     } else {
         const q = m.quoted || m;
         responseText = text || q.text || '';
@@ -91,7 +91,7 @@ const handler = async (m, { client, from, text, command, reply, isOwner }) => {
         else if (q.mtype === 'documentMessage') targetMedia = { type: 'document', mimetype: 'application/octet-stream', fileName: q.msg?.fileName || 'document' };
 
         if (!responseText && !targetMedia) {
-            return reply(`⚠️ Teks atau media mana yang ingin di-hidetag?\nContoh: *.${cmd} Pengumuman rapat* atau reply media dengan *.${cmd}*`);
+            return reply(global.t('hidetag.no_input', { cmd }));
         }
     }
 

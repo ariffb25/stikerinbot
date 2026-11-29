@@ -664,7 +664,7 @@ async function handleQcCommand(msg) {
         } catch (e) {}
     }
     if (!caption && !mediaBuffer) {
-        return client.sendMessage(from, { text: '⚠️ Masukkan teks atau reply pesan/gambar dengan caption *.qc*' }, { quoted: quotedMsg });
+        return client.sendMessage(from, { text: global.t('qc.no_input') }, { quoted: quotedMsg });
     }
     const isQuoting = Boolean(msg.message?.extendedTextMessage?.contextInfo?.quotedMessage);
     let targetSender = '';
@@ -709,16 +709,16 @@ async function handleToImgCommand(msg) {
         if (q?.stickerMessage) stickerMessage = q.stickerMessage;
     }
     if (!stickerMessage) {
-        return client.sendMessage(from, { text: '⚠️ Balas/reply stiker dengan caption *.toimg* atau *.tovideo*' }, { quoted: quotedMsg });
+        return client.sendMessage(from, { text: global.t('error.no_sticker') }, { quoted: quotedMsg });
     }
     try {
         const isAnimated = Boolean(stickerMessage.isAnimated);
         const buffer = await downloadMsgMedia({ message: content, key: msg.key }, 'sticker');
         const result = await convertWebpToMedia(buffer, isAnimated);
         if (result.isVideo) {
-            await client.sendMessage(from, { video: result.buffer, caption: '✨ Berhasil dikonversi ke video!' }, { quoted: quotedMsg });
+            await client.sendMessage(from, { video: result.buffer, caption: global.t('toimg.success_video') }, { quoted: quotedMsg });
         } else {
-            await client.sendMessage(from, { image: result.buffer, caption: '✨ Berhasil dikonversi ke gambar!' }, { quoted: quotedMsg });
+            await client.sendMessage(from, { image: result.buffer, caption: global.t('toimg.success_image') }, { quoted: quotedMsg });
         }
     } catch (err) {
         console.error('[ToImg Error]', err);
@@ -737,7 +737,7 @@ async function handleRvoCommandUniversal(msg) {
         targetViewOnce = targetQuoted.viewOnceMessage?.message || targetQuoted.viewOnceMessageV2?.message || targetQuoted.viewOnceMessageV2Extension?.message || targetQuoted;
     }
     if (!targetViewOnce) {
-        return client.sendMessage(from, { text: '⚠️ Balas/reply pesan View-Once (Sekali Lihat) dengan caption *.rvo*' }, { quoted: quotedMsg });
+        return client.sendMessage(from, { text: global.t('error.no_viewonce') }, { quoted: quotedMsg });
     }
     try {
         const realMsg = getRealMessage(targetViewOnce);
@@ -746,15 +746,15 @@ async function handleRvoCommandUniversal(msg) {
         const audioMsg = realMsg?.audioMessage;
         if (imageMsg) {
             const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'image');
-            await client.sendMessage(from, { image: buf, mimetype: imageMsg.mimetype || 'image/jpeg', caption: imageMsg.caption || '🔓 *[View-Once Unlocked]*' }, { quoted: quotedMsg });
+            await client.sendMessage(from, { image: buf, mimetype: imageMsg.mimetype || 'image/jpeg', caption: imageMsg.caption || global.t('rvo.unlocked_label') }, { quoted: quotedMsg });
         } else if (videoMsg) {
             const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'video');
-            await client.sendMessage(from, { video: buf, mimetype: videoMsg.mimetype || 'video/mp4', caption: videoMsg.caption || '🔓 *[View-Once Unlocked]*' }, { quoted: quotedMsg });
+            await client.sendMessage(from, { video: buf, mimetype: videoMsg.mimetype || 'video/mp4', caption: videoMsg.caption || global.t('rvo.unlocked_label') }, { quoted: quotedMsg });
         } else if (audioMsg) {
             const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'audio');
             await client.sendMessage(from, { audio: buf, mimetype: audioMsg.mimetype || 'audio/mp4', ptt: audioMsg.ptt || false }, { quoted: quotedMsg });
         } else {
-            await client.sendMessage(from, { text: '⚠️ Media view-once tidak ditemukan pada pesan yang dibalas.' }, { quoted: quotedMsg });
+            await client.sendMessage(from, { text: global.t('error.viewonce_media_not_found') }, { quoted: quotedMsg });
         }
     } catch (err) {
         console.error('[RVO Error]', err);
@@ -774,7 +774,7 @@ async function handleHdImageCommand(msg, scaleParam) {
         if (quoted?.imageMessage) mediaMessage = quoted.imageMessage;
     }
     if (!mediaMessage) {
-        return client.sendMessage(from, { text: 'Reply atau kirim gambar dengan caption *.hd*' }, { quoted: quotedMsg });
+        return client.sendMessage(from, { text: global.t('hd.no_image') }, { quoted: quotedMsg });
     }
     let scale = scaleParam === '4' ? '4' : '2';
     try {
@@ -785,11 +785,11 @@ async function handleHdImageCommand(msg, scaleParam) {
         if (res.data?.Status && res.data?.data?.url) {
             await client.sendMessage(from, { document: { url: res.data.data.url }, mimetype: 'image/png', fileName: `HD_Image_x${scale}.png`, caption: `✨ Hasil Upscale HD x${scale} selesai!` }, { quoted: quotedMsg });
         } else {
-            await client.sendMessage(from, { text: `❌ Gagal memperbesar gambar: ${res.data?.error || 'Respon API tidak valid'}` }, { quoted: quotedMsg });
+            await client.sendMessage(from, { text: global.t('error.hd_api_invalid', { reason: res.data?.error || 'invalid' }) }, { quoted: quotedMsg });
         }
     } catch (err) {
         console.error("[HD-Image] Error:", err.message);
-        await client.sendMessage(from, { text: `❌ Gagal memproses gambar HD: ${err.message}` }, { quoted: quotedMsg });
+        await client.sendMessage(from, { text: global.t('error.failed_hd', { msg: err.message }) }, { quoted: quotedMsg });
     }
 }
 
@@ -797,7 +797,7 @@ async function handleMetaCommand(msg, action) {
     const from = msg.key.remoteJidAlt || msg.key.remoteJid;
     const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
     if (!from.endsWith('@g.us')) {
-        return client.sendMessage(from, { text: '❌ Perintah ini hanya dapat digunakan di dalam grup!' }, { quoted: quotedMsg });
+        return client.sendMessage(from, { text: global.t('group.meta_group_only') }, { quoted: quotedMsg });
     }
     try {
         if (action === 'remove') {
@@ -805,10 +805,10 @@ async function handleMetaCommand(msg, action) {
         } else if (action === 'add') {
             await client.group.addParticipants(from, ["867051314767696@bot"]);
         }
-        await client.sendMessage(from, { text: `💻 *Meta Action (${action}) Result:* Success` }, { quoted: quotedMsg });
+        await client.sendMessage(from, { text: global.t('group.meta_success', { action }) }, { quoted: quotedMsg });
     } catch (err) {
         console.error(`[Meta Action] Error:`, err.message);
-        await client.sendMessage(from, { text: `❌ Gagal memproses aksi ${action}: ${err.message}` }, { quoted: quotedMsg });
+        await client.sendMessage(from, { text: global.t('group.meta_fail', { action, msg: err.message }) }, { quoted: quotedMsg });
     }
 }
 
@@ -875,7 +875,7 @@ async function handleRvoByQuoted(quotedMsg, targetJid, originalMsgKey) {
         const buf = await downloadMsgMedia({ message: quotedMsg, key: originalMsgKey }, mediaType);
         const destinationJid = `${global.owner?.[0] || ''}@s.whatsapp.net`;
         const senderInfo = originalMsgKey.participant || originalMsgKey.remoteJid || 'Unknown';
-        await client.sendMessage(destinationJid, { text: `📸 *Pesan Sekali Lihat (React 😢) dari ${senderInfo.split('@')[0]}*` });
+        await client.sendMessage(destinationJid, { text: global.t('rvo.owner_notify', { sender: senderInfo.split('@')[0] }) });
         if (mediaType === 'image') await client.sendMessage(destinationJid, { image: buf, caption: quotedMsg.imageMessage?.caption || "" });
         else if (mediaType === 'video') await client.sendMessage(destinationJid, { video: buf, caption: quotedMsg.videoMessage?.caption || "" });
         else if (mediaType === 'audio') await client.sendMessage(destinationJid, { audio: buf, mimetype: "audio/mpeg", ptt: true });
@@ -956,14 +956,22 @@ async function connectToWhatsApp() {
                     return { media: mediaInput, mimetype: defaultMime };
                 }
                 if (typeof mediaInput === 'object' && mediaInput.url) {
-                    const res = await axios.get(mediaInput.url, { responseType: 'stream', timeout: 30000 });
+                    const res = await axios.get(mediaInput.url, { responseType: 'stream', timeout: 60000 });
                     const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
+                    const cl = res.headers?.['content-length'];
+                    if (cl && parseInt(cl, 10) === 0) {
+                        throw new Error('Media stream kosong (0 bytes dari server provider)');
+                    }
                     return { media: res.data, mimetype: mime };
                 }
                 if (typeof mediaInput === 'string') {
                     if (mediaInput.startsWith('http://') || mediaInput.startsWith('https://')) {
-                        const res = await axios.get(mediaInput, { responseType: 'stream', timeout: 30000 });
+                        const res = await axios.get(mediaInput, { responseType: 'stream', timeout: 60000 });
                         const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
+                        const cl = res.headers?.['content-length'];
+                        if (cl && parseInt(cl, 10) === 0) {
+                            throw new Error('Media stream kosong (0 bytes dari server provider)');
+                        }
                         return { media: res.data, mimetype: mime };
                     }
                     if (fs.existsSync(mediaInput)) {
@@ -1191,11 +1199,11 @@ async function connectToWhatsApp() {
                     });
                     const sisaHariTotal = Math.ceil((expiryTime - now) / (24 * 60 * 60 * 1000));
                     const tambahMsg = wasAlreadyBanned
-                        ? `⚠️ Anda menelepon lagi saat status banned masih aktif! Hukuman banned ditambah *+30 Hari* lagi (Total sisa: *${sisaHariTotal} Hari* hingga *${expDateStr}*).`
-                        : `Akun Anda otomatis di-banned selama *30 Hari* (hingga *${expDateStr}*).`;
+                        ? global.t('anticall.extra_repeat', { total: sisaHariTotal, date: expDateStr })
+                        : global.t('anticall.extra_first', { date: expDateStr });
 
                     await client.sendMessage(callerJid, {
-                        text: `⚠️ *ANTI-CALL AKTIF!*\n\nMaaf, bot tidak menerima panggilan telepon ataupun video.\n${tambahMsg}\n\nSetelah masa banned selesai, akun Anda akan otomatis di-unban oleh sistem.`
+                        text: global.t('anticall.warn', { tambah: tambahMsg })
                     }).catch(() => {});
                 }
             }
@@ -1221,7 +1229,7 @@ async function connectToWhatsApp() {
                 groupMeta = await client.group.queryGroupMetadata(chatJid);
             } catch (_) {}
 
-            const groupSubject = groupMeta?.subject || chatData?.subject || 'Grup WhatsApp';
+            const groupSubject = groupMeta?.subject || chatData?.subject || global.t('common.group_default');
             const groupDesc = groupMeta?.desc || groupMeta?.description || chatData?.desc || '-';
 
             // 1. ACTION: ADD (GABUNG / DITAMBAHKAN)
@@ -1239,7 +1247,7 @@ async function connectToWhatsApp() {
                 if (newMembers.length === 0) return;
 
                 const userTags = newMembers.map(j => `@${j.split('@')[0].split(':')[0]}`).join(', ');
-                let welcomeTemplate = chatData?.sWelcome || `Hai kak @user 👋\nSelamat datang di *@subject*!\nSemoga betah dan patuhi peraturan grup ya 🤝\n\n*Deskripsi Grup:*\n@desc`;
+                let welcomeTemplate = chatData?.sWelcome || global.t('group.default_welcome');
 
                 const welcomeText = welcomeTemplate
                     .replace(/@user/g, userTags)
@@ -1262,7 +1270,7 @@ async function connectToWhatsApp() {
 
                 if (event.action === 'remove') {
                     if (chatData?.leave === false) continue;
-                    let byeTemplate = chatData?.sBye || `Selamat tinggal kak @user 👋\nSemoga harimu menyenangkan di luar sana!`;
+                    let byeTemplate = chatData?.sBye || global.t('group.default_leave');
                     const byeText = byeTemplate
                         .replace(/@user/g, `@${userNum}`)
                         .replace(/@subject/g, groupSubject)
@@ -1274,7 +1282,7 @@ async function connectToWhatsApp() {
                     }).catch(() => {});
                 } else if (event.action === 'promote') {
                     if (chatData?.detect === false) continue;
-                    let promoteTemplate = chatData?.sPromote || `🎉 *Promote Terdeteksi*\nSelamat kepada @user yang telah diangkat menjadi Admin grup *@subject*! 🫡`;
+                    let promoteTemplate = chatData?.sPromote || global.t('group.default_promote');
                     const promoteText = promoteTemplate
                         .replace(/@user/g, `@${userNum}`)
                         .replace(/@subject/g, groupSubject)
@@ -1286,7 +1294,7 @@ async function connectToWhatsApp() {
                     }).catch(() => {});
                 } else if (event.action === 'demote') {
                     if (chatData?.detect === false) continue;
-                    let demoteTemplate = chatData?.sDemote || `📉 *Demote Terdeteksi*\nJabatan admin @user telah diturunkan menjadi Member biasa di *@subject*.`;
+                    let demoteTemplate = chatData?.sDemote || global.t('group.default_demote');
                     const demoteText = demoteTemplate
                         .replace(/@user/g, `@${userNum}`)
                         .replace(/@subject/g, groupSubject)
@@ -1458,7 +1466,7 @@ async function connectToWhatsApp() {
             const originalMsg = getFromStore(targetId);
             if (originalMsg && isTargetUser(originalMsg.key.participant || originalMsg.key.remoteJid || '')) {
                 try {
-                    await client.sendMessage(`${global.owner?.[0] || ''}@s.whatsapp.net`, { text: `⚠️ *Pesan Ditarik*` });
+                    await client.sendMessage(`${global.owner?.[0] || ''}@s.whatsapp.net`, { text: global.t('revoke.notice') });
                     await forwardMessageWithoutTag(`${global.owner?.[0] || ''}@s.whatsapp.net`, originalMsg);
                 } catch (e) {}
             }

@@ -1,6 +1,6 @@
 const handler = async (m, { text, usedPrefix, command, reply }) => {
     if (!m.isGroup) {
-        return reply('👥 Perintah ini hanya dapat digunakan di dalam grup!');
+        return reply(global.t('error.group_only'));
     }
 
     if (!global.db?.data?.chats) {
@@ -16,27 +16,19 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
     const chat = global.db.data.chats[m.chat];
 
     if (!text) {
-        const currentCustom = chat.sBye ? `\n\n*Pesan Saat Ini:*\n"${chat.sBye}"` : '\n\n*Pesan Saat Ini:* (Bawaan default bot)';
-        return reply(`📝 *PENGATURAN PESAN LEAVE / BYE*
-
-Gunakan perintah ini untuk mengatur teks ucapan perpisahan saat ada member yang keluar/dikeluarkan dari grup.${currentCustom}
-
-*Format Penggunaan:*
-${usedPrefix + command} <teks pesan>
-
-*Variabel yang bisa digunakan:*
-• *@user* : Men-tag member yang keluar
-• *@subject* : Nama/judul grup ini
-• *@desc* : Deskripsi grup ini
-
-*Contoh:*
-${usedPrefix + command} Selamat tinggal kak @user 👋 Semoga sukses selalu di luar sana!`);
+        const currentCustom = chat.sBye
+            ? global.t('setleave.current', { msg: chat.sBye })
+            : global.t('setleave.current_default');
+        return reply(global.t('setleave.usage', {
+            current: currentCustom,
+            cmd: usedPrefix + command
+        }));
     }
 
     chat.sBye = text.trim();
     global.db.scheduleSave();
 
-    await reply('✅ *Pesan Leave Berhasil Disimpan!*\n\nPesan perpisahan grup ini telah diperbarui.');
+    await reply(global.t('setleave.saved'));
 };
 
 handler.command = ['setleave', 'setbye', 'setkeluar'];

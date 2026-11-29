@@ -29,14 +29,14 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
     // 1. Tag List Command
     if (subCmd === 'tags' || subCmd === 'list') {
         const tags = await getAvailableTags();
-        if (!tags.length) return reply('❌ Gagal memuat daftar tag dari Waifu API.');
+        if (!tags.length) throw new Error(global.t('waifu.tag_fetch_fail'));
 
-        let txt = `🌸 *DAFTAR TAG WAIFU.BEST*\n\n`;
+        let txt = global.t('waifu.tag_list_header') + '\n\n';
         for (const t of tags) {
-            txt += `• *${t.slug}* (${t.imageCount.toLocaleString('id-ID')} gambar)\n`;
+            txt += global.t('waifu.tag_row', { slug: t.slug, count: t.imageCount.toLocaleString('id-ID') }) + '\n';
             if (t.description) txt += `  _${t.description}_\n`;
         }
-        txt += `\n*Penggunaan:*\n• \`${usedPrefix}waifu <tag>\` (Contoh: \`${usedPrefix}waifu maid\`)\n• \`${usedPrefix}waifu nsfw <tag>\` (Khusus NSFW)\n• \`${usedPrefix}waifu\` (Random SFW)`;
+        txt += `\n` + global.t('waifu.usage', { prefix: usedPrefix });
         return reply(txt.trim());
     }
 
@@ -55,7 +55,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
     if (isNsfw && m.isGroup && !isOwner) {
         const chatData = global.db?.data?.chats?.[m.chat];
         if (!chatData?.nsfw) {
-            return reply('⛔ Konten NSFW dinonaktifkan di grup ini! Hubungi Admin grup atau Owner bot untuk mengaktifkan.');
+            return reply(global.t('waifu.nsfw_disabled'));
         }
     }
 
@@ -75,22 +75,25 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
 
         const items = res.data?.items;
         if (!items || !items.length) {
-            return reply(`⚠️ Tidak ditemukan gambar untuk tag \`${targetTag || 'semua'}\` (NSFW: ${isNsfw ? 'Ya' : 'Tidak'}).\nKetik \`${usedPrefix}waifu tags\` untuk melihat daftar tag yang tersedia.`);
+            return reply(global.t('waifu.not_found', { tag: targetTag || 'semua', nsfw: isNsfw ? 'Ya' : 'Tidak', prefix: usedPrefix }));
         }
 
         const img = items[0];
-        const artist = img.artists?.[0]?.name || 'Tidak diketahui';
+        const artist = img.artists?.[0]?.name || global.t('waifu.unknown_artist');
         const artistUrl = img.artists?.[0]?.pixiv || img.artists?.[0]?.twitter || img.source || '-';
         const tagNames = (img.tags || []).map(t => `#${t.slug}`).join(' ') || '#waifu';
 
-        const caption = `🌸 *WAIFU.BEST*\n\n` +
-            `• *ID:* \`${img.id}\`\n` +
-            `• *Artist:* ${artist}\n` +
-            `• *Resolusi:* ${img.width}x${img.height} (${img.extension || '.jpg'})\n` +
-            `• *NSFW:* ${img.isNsfw ? 'Ya 🔞' : 'Tidak (SFW) ✅'}\n` +
-            `• *Tags:* ${tagNames}\n` +
-            `• *Sumber:* ${artistUrl}\n\n` +
-            `_Ketik \`${usedPrefix}waifu tags\` untuk melihat tag lainnya._`;
+        const caption = global.t('waifu.caption', {
+            id: img.id,
+            artist,
+            width: img.width,
+            height: img.height,
+            ext: img.extension || '.jpg',
+            nsfw: img.isNsfw ? global.t('waifu.nsfw_yes') : global.t('waifu.nsfw_no'),
+            tags: tagNames,
+            source: artistUrl,
+            prefix: usedPrefix,
+        });
 
         await client.sendMessage(from, {
             image: { url: img.url },
@@ -99,7 +102,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
 
     } catch (err) {
         if (err.response?.status === 404 || err.response?.data?.totalCount === 0) {
-            return reply(`⚠️ Tidak ditemukan gambar untuk tag \`${targetTag}\`.`);
+            return reply(global.t('waifu.not_found_simple', { tag: targetTag }));
         }
         throw err;
     }

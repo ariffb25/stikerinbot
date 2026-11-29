@@ -29,7 +29,8 @@ const handler = async (m) => {
 
         const senderNum = m.realPhone || m.senderNumber || m.sender.split('@')[0].split(':')[0];
         const mentionJid = `${senderNum}@s.whatsapp.net`;
-        const caption = `👋 *@${senderNum}* telah kembali & berhenti *AFK*${reason ? ` setelah *${reason}*` : ''}\n⏳ *Durasi AFK:* ${formatDuration(afkDuration)}`;
+        const reasonSuffix = reason ? ` ${global.t('afk.returned_reason_suffix', { reason })}` : '';
+        const caption = global.t('afk.returned', { num: senderNum, reason_suffix: reasonSuffix, duration: formatDuration(afkDuration) });
 
         await m.reply(caption, { mentions: [mentionJid, m.sender] });
     }
@@ -46,11 +47,11 @@ const handler = async (m) => {
 
         if (taggedUser?.afk && taggedUser.afk > 0) {
             const afkDuration = Date.now() - taggedUser.afk;
-            const reason = taggedUser.afkReason || 'Tanpa alasan';
+            const reason = taggedUser.afkReason || global.t('afk.no_reason');
             const taggedNum = jid.split('@')[0].split(':')[0];
             const mentionJid = `${taggedNum}@s.whatsapp.net`;
 
-            const caption = `🤫 Jangan tag *@${taggedNum}*!\n\nDia sedang *AFK*:\n💬 *Alasan:* ${reason}\n⏳ *Sudah berlalu:* ${formatDuration(afkDuration)}`;
+            const caption = global.t('afk.dont_tag', { num: taggedNum, reason, duration: formatDuration(afkDuration) });
 
             await m.reply(caption, { mentions: [mentionJid, jid] });
             break; // Cukup 1 peringatan per pesan

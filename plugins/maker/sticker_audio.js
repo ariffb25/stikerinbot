@@ -188,7 +188,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   purgeExpiredSessions();
 
   if (!visual && !audio) {
-    const helpMsg = `Kirim/balas foto atau video dengan *${commandTrigger}*, lalu kirim/balas audio/VN saat diminta. Video dengan audio akan diproses langsung.`;
+    const helpMsg = global.t('sticker_audio.help', { cmd: commandTrigger });
     if (m.reply) return await m.reply(helpMsg);
     return;
   }
@@ -196,12 +196,12 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   if (audio) {
     const session = sessions.get(key);
     if (!session || session.expiresAt <= Date.now()) {
-      const errPrompt = `Kirim/balas foto atau video dengan *${commandTrigger}* terlebih dahulu, lalu kirim audio/VN.`;
+      const errPrompt = global.t('sticker_audio.need_visual', { cmd: commandTrigger });
       if (m.reply) return await m.reply(errPrompt);
       return;
     }
     if (session.processing) {
-      if (m.reply) return await m.reply('Audio untuk stiker ini sedang diproses.');
+      if (m.reply) return await m.reply(global.t('sticker.audio_processing'));
       return;
     }
     session.processing = true;
@@ -255,9 +255,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   });
 
   if (m.reply) {
-    await m.reply(
-      'Media diterima. Sekarang kirim atau balas audio/VN dalam 2 menit untuk membuat stiker bersuara.'
-    );
+    await m.reply(global.t('sticker_audio.media_received'));
   }
 }
 
@@ -289,7 +287,7 @@ const handler = async (m, extra) => {
 
   session.processing = true;
   if (typeof m.react === 'function') {
-    m.react('⏳').catch(() => {});
+    try { await m.react('⏳'); } catch (_) {}
   }
   try {
     const audioBuffer = await source.download?.();
@@ -303,11 +301,14 @@ const handler = async (m, extra) => {
     );
     sessions.delete(key);
     if (typeof m.react === 'function') {
-      m.react('✅').catch(() => {});
+      try { await m.react('✅'); } catch (_) {}
     }
     return true;
   } catch (error) {
     session.processing = false;
+    if (typeof m.react === 'function') {
+      try { await m.react('❌'); } catch (_) {}
+    }
     throw error;
   }
 };
