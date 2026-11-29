@@ -133,7 +133,6 @@ const handler = async (m, { client, text, args, command, isOwner, reply, tu }) =
 handler.command = ['botmode', 'mode', 'self', 'public', 'statusbot', 'anticall', 'whitelist', 'wl'];
 handler.help = ['mode <self/public>', 'whitelist <add/del/list>'];
 handler.tags = ['tools'];
-handler.limit = false;
 handler.desc = 'Pengaturan mode bot (grup, publik, autoread, anticall)';
 handler.owner = false;
 export default handler;

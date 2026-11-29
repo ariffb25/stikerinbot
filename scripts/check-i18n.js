@@ -98,7 +98,8 @@ function checkHardcoded(file, src) {
     }
 
     // throw new Error(<literal>) — err.message ikut terkirim ke DM owner via error.report_error
-    for (const m of src.matchAll(/\bthrow\s+new\s+Error\s*\(\s*(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
+    // Bentuk `throw lastErr || new Error(...)` juga tertangkap.
+    for (const m of src.matchAll(/\bthrow\s+(?:[^;\n]*?\|\|\s*)?new\s+Error\s*\(\s*(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
         const lineNo = src.slice(0, m.index).split('\n').length;
         const line = lines[lineNo - 1] || '';
         if (line.includes('i18n-ignore')) continue;

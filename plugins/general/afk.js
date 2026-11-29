@@ -16,7 +16,6 @@ const handler = async (m, { text, reply, tu }) => {
 };
 
 handler.command = ['afk'];
-handler.limit = 1;
 handler.help = ['afk [alasan]'];
 handler.tags = ['general'];
 export default handler;

@@ -10,18 +10,14 @@
     "setup": "bash setup.sh",
     "test": "bun test",
     "i18n:check": "bun scripts/check-i18n.js",
-    "docs:update": "node scripts/sync-docs.js"
+    "docs:update": "bun scripts/sync-docs.js"
   },
   "dependencies": {
-    "@zapo-js/mcp-server": "^1.2.0",
     "@zapo-js/media-utils": "^1.0.0",
     "@zapo-js/store-sqlite": "^1.2.0",
     "axios": "^1.18.1",
     "better-sqlite3": "^13.0.3",
-    "cheerio": "^1.2.0",
-    "form-data": "^4.0.0",
     "node-webpmux": "^3.2.1",
-    "pino": "^10.3.1",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
     "zapo-js": "^1.8.2"

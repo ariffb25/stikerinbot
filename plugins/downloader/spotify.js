@@ -41,6 +41,5 @@ handler.command = ['spotify', 'spotidown', 'spotplay', 'sp'];
 handler.help = ['spotify <judul/link>'];
 handler.tags = ['downloader'];
 handler.desc = 'Cari dan download audio/lagu dari Spotify';
-handler.limit = 1;
 
 export default handler;

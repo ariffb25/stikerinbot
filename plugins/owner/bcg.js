@@ -42,24 +42,26 @@ const handler = async (m, { client, text, isOwner, reply, tu }) => {
 
     // Handle jika reply media (gambar/stiker/video/dokumen)
     const q = m.quoted || null;
+    const qType = q ? (q.mtype || Object.keys(q.msg || {}).find((k) => k.endsWith('Message')) || '') : '';
+    // Unduh sekali, bukan sekali per grup
+    const qMedia = ['imageMessage', 'videoMessage', 'stickerMessage'].includes(qType)
+        ? await q.download().catch(() => null)
+        : null;
 
     for (const groupJid of groupList) {
         try {
-            if (q && (q.mtype === 'imageMessage' || q.msg?.imageMessage)) {
-                const imgBuf = await q.download();
+            if (qMedia && qType === 'imageMessage') {
                 await client.sendMessage(groupJid, {
-                    image: imgBuf,
+                    image: qMedia,
                     caption: header + (bcText || q.text || '')
                 });
-            } else if (q && (q.mtype === 'videoMessage' || q.msg?.videoMessage)) {
-                const vidBuf = await q.download();
+            } else if (qMedia && qType === 'videoMessage') {
                 await client.sendMessage(groupJid, {
-                    video: vidBuf,
+                    video: qMedia,
                     caption: header + (bcText || q.text || '')
                 });
-            } else if (q && (q.mtype === 'stickerMessage' || q.msg?.stickerMessage)) {
-                const stkBuf = await q.download();
-                await client.sendMessage(groupJid, { sticker: stkBuf });
+            } else if (qMedia && qType === 'stickerMessage') {
+                await client.sendMessage(groupJid, { sticker: qMedia });
                 if (bcText) {
                     await client.sendMessage(groupJid, { text: header + bcText });
                 }

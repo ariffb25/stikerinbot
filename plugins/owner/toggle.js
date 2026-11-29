@@ -1,19 +1,5 @@
-import fs from 'fs';
 import botmodeHandler from './botmode.js';
-
-const AUTH_DIR_NAME = process.env.SESSION_DIR || 'session_auth';
-const SETTING_FILE = './db/settings-' + AUTH_DIR_NAME + '.json';
-
-function setAutoReadStatusSetting(enabled) {
-    let data = {};
-    if (fs.existsSync(SETTING_FILE)) {
-        try { data = JSON.parse(fs.readFileSync(SETTING_FILE, 'utf8')); } catch (e) {}
-    }
-    data.autoReadStatus = enabled;
-    fs.writeFileSync(SETTING_FILE, JSON.stringify(data, null, 2), 'utf8');
-}
-
-
+import { updateBotSettings } from '../../lib/settings.js';
 const handler = async (m, extra) => {
     const tu = extra.tu || global.t;
     const { args, command, reply, isOwner } = extra;
@@ -31,22 +17,17 @@ const handler = async (m, extra) => {
 
     if (sub === 'autoread') {
         const second = (args[1] || '').toLowerCase();
-        if (second === 'status' || second === 'story' || second === 'sw') {
-        if (!isOwner) return reply(tu('owner.only'));
-        setAutoReadStatusSetting(isEnable);
-        return reply(isEnable ? tu('toggle.autoread_status_on') : tu('toggle.autoread_status_off'));
+        if (!['status', 'story', 'sw'].includes(second)) return await botmodeHandler(m, extra);
     }
-    return await botmodeHandler(m, extra);
-  }
 
-  if (sub === 'status' || sub === 'story' || sub === 'sw') {
+    if (sub === 'autoread' || sub === 'status' || sub === 'story' || sub === 'sw') {
         if (!isOwner) return reply(tu('owner.only'));
-        setAutoReadStatusSetting(isEnable);
+        updateBotSettings({ autoReadStatus: isEnable });
         return reply(isEnable ? tu('toggle.autoread_status_on') : tu('toggle.autoread_status_off'));
     }
 
     // ── FITUR KHUSUS GRUP (Bisa diatur oleh Admin Grup atau Owner) ───────────
-    if (m.isGroup && ['welcome', 'leave', 'bye', 'detect', 'antilink', 'link'].includes(sub)) {
+    if (m.isGroup && ['welcome', 'leave', 'bye', 'detect', 'antilink', 'link', 'nsfw'].includes(sub)) {
         let access;
         try {
             const { resolveGroupAccess } = await import('../../lib/group_utils.js');
@@ -81,6 +62,11 @@ const handler = async (m, extra) => {
             global.db.scheduleSave();
             return reply(tu('toggle.antilink', { status: isEnable ? tu('toggle.on') : tu('toggle.off') }));
         }
+        if (sub === 'nsfw') {
+            chatData.nsfw = isEnable;
+            global.db.scheduleSave();
+            return reply(tu('toggle.nsfw', { status: isEnable ? tu('toggle.on') : tu('toggle.off') }));
+        }
     }
 
     if (isOwner) {
@@ -93,6 +79,5 @@ const handler = async (m, extra) => {
 handler.command = ['on', 'off'];
 handler.help = ['on <fitur>', 'off <fitur>'];
 handler.tags = ['tools'];
-handler.limit = false;
 handler.desc = 'Nyalakan/matikan fitur (grup, bot, status, autoread, anticall)';
 export default handler;

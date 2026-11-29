@@ -14,9 +14,9 @@ bash setup.sh
 *(atau via `bun run setup`)*
 
 Wizard akan memandu Anda untuk:
-1. Memilih adapter database (`SQLite`, `MongoDB`, atau `Supabase`).
+1. Memilih driver database (hanya `sqlite` yang didukung saat ini).
 2. Memasukkan nomor WhatsApp bot (format: `628xxxxxxxxxx`).
-3. Memasukkan nomor WhatsApp Owner & API Key Zansxart.
+3. Memasukkan nomor WhatsApp Owner.
 4. Menghasilkan file `.env` otomatis dan memunculkan **Kode Pairing 8 Karakter** di terminal.
 
 ---
@@ -50,13 +50,9 @@ SESSION_DIR=session_auth
 PHONE_NUMBER=6281234567890
 OWNER_NUMBER=6281234567890
 
-# Database Driver: sqlite | mongodb | supabase
+# Database Driver: sqlite (satu-satunya driver yang didukung)
 DB_DRIVER=sqlite
 
-# API Key dari https://api.zansxart.me
-ZANS_API_KEY=your_api_key_here
-
-PC_DELAY_MS=5000
 COMMAND_COOLDOWN_MS=1500
 ```
 
@@ -105,6 +101,13 @@ pm2 logs ambatron
 ### Menjalankan Unit Test
 ```bash
 bun test
+```
+
+Perintah bantu lain:
+
+```bash
+bun run i18n:check    # gate wajib: tidak ada string user-facing hardcoded
+bun run docs:update   # sinkronisasi dokumentasi zapo
 ```
 
 ---

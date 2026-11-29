@@ -37,5 +37,4 @@ handler.tags = ['group'];
 handler.desc = 'Aktifkan/matikan anti-link di grup (Admin only)';
 handler.group = true;
 handler.admin = true;
-handler.limit = false;
 export default handler;

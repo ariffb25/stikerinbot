@@ -37,9 +37,7 @@ handler.command = ['ping', 'speed', 'p'];
 handler.help = ['ping'];
 handler.tags = ['general'];
 handler.desc = 'Cek respon bot, uptime, runtime, RAM, dan status database';
-handler.limit = false;
 handler.owner = false;
-handler.premium = false;
 handler.group = false;
 handler.private = false;
 

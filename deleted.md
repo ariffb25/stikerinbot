@@ -15,12 +15,12 @@
   - 11 Berkas Sistem Kuota Limit, VIP/Premium, QRIS, Donasi & Sewa Grup
 - **Total Berkas Dimodifikasi (13 Berkas):**
   - Pembersihan logika limit guard, scheduler background cron, dan konfigurasi API key.
-  - `plugins/general/claim.js`: Diadaptasi menjadi klaim bonus 100 EXP harian (cooldown 24 jam).
-  - `plugins/general/leaderboard.js`: Diadaptasi menjadi Top 10 Level & EXP murni.
+  - `plugins/user/claim.js`: Diadaptasi menjadi klaim bonus 100 EXP harian (cooldown 24 jam).
+  - `plugins/user/leaderboard.js`: Diadaptasi menjadi Top 10 Level & EXP murni.
 - **Berkas Pengganti Baru (3 Berkas):**
   - `lib/spotify.js`: Scraper publik mandiri SpotMP3 & SpotSaver tanpa API key.
   - `plugins/downloader/spotify.js`: Plugin downloader Spotify independen.
-  - `plugins/tools/profile.js`: Pengecekan profil, level, dan progres EXP (`.profile`, `.me`, `.level`, `.exp`).
+  - `plugins/user/profile.js`: Pengecekan profil, level, dan progres EXP (`.profile`, `.me`, `.level`, `.exp`).
 
 ---
 
@@ -50,7 +50,7 @@
 | 20 | `plugins/maker/iqc.js` | Maker | Plugin | Fake chat iPhone / iMessage bubble via Zansxart API. |
 | 21 | `plugins/maker/qc.js` | Maker | Plugin | Fake quote chat stiker WhatsApp via Zansxart API. |
 | 22 | `plugins/maker/removebg.js` | Maker | Plugin | Hapus latar belakang foto via Zansxart API & upload temp. |
-| 23 | `plugins/tools/limit.js` | Tools | Plugin | Cek kuota limit (digantikan oleh `plugins/tools/profile.js`). |
+| 23 | `plugins/tools/limit.js` | Tools | Plugin | Cek kuota limit (digantikan oleh `plugins/user/profile.js`). |
 | 24 | `plugins/tools/ocr.js` | Tools | Plugin | Ekstraksi teks foto dokumen via Zansxart API. |
 | 25 | `plugins/tools/stalk.js` | Tools | Plugin | Stalker profil game & medsos via Zansxart API. |
 | 26 | `src/donasi.png` | General | Media | Berkas PNG barcode QRIS pembayaran donasi dan sewa. |
@@ -65,13 +65,13 @@ Fitur-fitur interaktif berikut **tetap aktif dan fungsional**:
    - Setiap pengguna menjalankan perintah bot, user mendapatkan acak 1-9 EXP.
    - Ambang level up: `user.exp >= user.level * 1000`. Saat naik level, bot mengirimkan ucapan selamat naik level.
 2. **Klaim Bonus Harian (Daily Claim)**:
-   - Lokasi: `plugins/general/claim.js` (`.claim`, `.daily`, `.klaim`, `.hadiah`)
+   - Lokasi: `plugins/user/claim.js` (`.claim`, `.daily`, `.klaim`, `.hadiah`)
    - Memberikan bonus **+100 EXP** sekali setiap 24 jam dengan timer countdown cooldown.
 3. **Leaderboard Level & EXP**:
-   - Lokasi: `plugins/general/leaderboard.js` (`.lb`, `.leaderboard`, `.rank`, `.top`, `.toplevel`)
+   - Lokasi: `plugins/user/leaderboard.js` (`.lb`, `.leaderboard`, `.rank`, `.top`, `.toplevel`)
    - Menampilkan peringkat 10 besar pengguna teraktif berdasarkan Level tertinggi dan akumulasi EXP.
 4. **Pengecekan Profil Pengguna**:
-   - Lokasi: `plugins/tools/profile.js` (`.profile`, `.me`, `.level`, `.exp`)
+   - Lokasi: `plugins/user/profile.js` (`.profile`, `.me`, `.level`, `.exp`)
    - Menampilkan Nama, Role, Level, dan persentase progres EXP menuju level berikutnya.
 
 ---
@@ -211,7 +211,7 @@ Fitur-fitur interaktif berikut **tetap aktif dan fungsional**:
 #### `plugins/tools/limit.js`
 - **Perintah:** `.limit`, `.ceklimit`
 - **Deskripsi:** Menampilkan rincian sisa kuota limit akun.
-- **Alasan Hapus:** Digantikan oleh `plugins/tools/profile.js` yang berfokus murni pada Profil, Level, dan Progres EXP.
+- **Alasan Hapus:** Digantikan oleh `plugins/user/profile.js` yang berfokus murni pada Profil, Level, dan Progres EXP.
 
 #### `plugins/general/premium.js`
 - **Perintah:** `.premium`, `.prem`
@@ -251,10 +251,10 @@ Fitur-fitur interaktif berikut **tetap aktif dan fungsional**:
 - **Dihapus:** Teks ajakan buka unban instan via bayar QRIS Rp 2.000 pada pesan akun dibanned.
 - **Dihapus:** Pengecekan `isFreeLimitChat` dan hak akses `plugin.premium`.
 
-### 2. `plugins/general/claim.js`
+### 2. `plugins/user/claim.js`
 - **Dimodifikasi:** Diubah dari klaim kuota limit menjadi klaim bonus **+100 EXP harian** (cooldown 24 jam) dengan pengecekan kenaikan level otomatis.
 
-### 3. `plugins/general/leaderboard.js`
+### 3. `plugins/user/leaderboard.js`
 - **Dimodifikasi:** Disederhanakan menjadi Leaderboard Level & EXP murni (Top 10 Pengguna teraktif), menghapus mode sorting berdasarkan limit kuota dan badge VIP.
 
 ### 4. `lib/settings.js`

@@ -36,5 +36,4 @@ handler.command = ['link', 'linkgc', 'linkgroup', 'gclink', 'gruplink'];
 handler.help = ['link'];
 handler.tags = ['group'];
 handler.desc = 'Mengambil link undangan grup WhatsApp atau link grup resmi AMBATRON jika di PC';
-handler.limit = false;
 export default handler;

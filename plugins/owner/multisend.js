@@ -1,17 +1,10 @@
+import { normalizePhone } from '../../lib/group_utils.js';
+
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const VALIDATE_DELAY = 1000; // jeda antar validasi nomor (ms)
 const SEND_DELAY = 5000;     // jeda antar pengiriman pesan (ms)
 const PROGRESS_EVERY = 5;    // update progress validasi tiap N nomor
-
-function cleanPhoneNumber(input) {
-    if (!input) return '';
-    let num = String(input).replace(/[^0-9]/g, '');
-    if (num.startsWith('08')) num = '628' + num.slice(2);
-    else if (num.startsWith('8')) num = '628' + num.slice(1);
-    else if (num.startsWith('6208')) num = '628' + num.slice(4);
-    return num;
-}
 
 /**
  * Cek apakah nomor terdaftar di WhatsApp via profile API Zapo
@@ -47,7 +40,7 @@ async function checkWhatsAppRegistered(client, jid) {
     return false;
 }
 
-const handler = async (m, { client, from, text, args, isOwner, reply, tu }) => {
+const handler = async (m, { client, from, text, args, command, isOwner, reply, tu }) => {
     if (!isOwner) return reply(tu('owner.only'));
 
     const raw = text.trim();
@@ -72,7 +65,7 @@ const handler = async (m, { client, from, text, args, isOwner, reply, tu }) => {
         const extraWords = [];
 
         for (const line of lines) {
-            const clean = cleanPhoneNumber(line);
+            const clean = normalizePhone(line);
             // Cek apakah baris ini adalah nomor telepon
             if (clean.length >= 10 && clean.length <= 15 && /^[0-9]+$/.test(clean)) {
                 numbersFound.push(clean);
@@ -142,33 +135,34 @@ const handler = async (m, { client, from, text, args, isOwner, reply, tu }) => {
     }
 
     // 2. Kirim pesan hanya ke nomor yang terdaftar
+    const qType = q ? (q.mtype || Object.keys(q.msg || {}).find((k) => k.endsWith('Message')) || '') : '';
+    const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'documentMessage', 'stickerMessage'];
+    // Unduh sekali, bukan sekali per nomor
+    const qMedia = MEDIA_TYPES.includes(qType) ? await q.download().catch(() => null) : null;
+
     for (let i = 0; i < validTargets.length; i++) {
         const num = validTargets[i];
         const targetJid = `${num}@s.whatsapp.net`;
         try {
-            if (q && (q.mtype === 'imageMessage' || q.msg?.imageMessage)) {
-                const imgBuf = await q.download();
+            if (qMedia && qType === 'imageMessage') {
                 await client.sendMessage(targetJid, {
-                    image: imgBuf,
+                    image: qMedia,
                     caption: messageText || q.text || ''
                 });
-            } else if (q && (q.mtype === 'videoMessage' || q.msg?.videoMessage)) {
-                const vidBuf = await q.download();
+            } else if (qMedia && qType === 'videoMessage') {
                 await client.sendMessage(targetJid, {
-                    video: vidBuf,
+                    video: qMedia,
                     caption: messageText || q.text || ''
                 });
-            } else if (q && (q.mtype === 'documentMessage' || q.msg?.documentMessage)) {
-                const docBuf = await q.download();
+            } else if (qMedia && qType === 'documentMessage') {
                 await client.sendMessage(targetJid, {
-                    document: docBuf,
+                    document: qMedia,
                     mimetype: q.msg?.mimetype || 'application/octet-stream',
                     fileName: q.msg?.fileName || 'document',
                     caption: messageText || q.text || ''
                 });
-            } else if (q && (q.mtype === 'stickerMessage' || q.msg?.stickerMessage)) {
-                const stkBuf = await q.download();
-                await client.sendMessage(targetJid, { sticker: stkBuf });
+            } else if (qMedia && qType === 'stickerMessage') {
+                await client.sendMessage(targetJid, { sticker: qMedia });
                 if (messageText) {
                     await client.sendMessage(targetJid, { text: messageText });
                 }

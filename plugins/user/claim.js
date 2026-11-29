@@ -2,12 +2,12 @@ const CLAIM_EXP = 100;
 const COOLDOWN_HOURS = 24;
 const COOLDOWN_MS = COOLDOWN_HOURS * 60 * 60 * 1000;
 
-function formatRemaining(ms) {
+function formatRemaining(ms, tu) {
     const totalSecs = Math.floor(ms / 1000);
     const hours = Math.floor(totalSecs / 3600);
     const mins = Math.floor((totalSecs % 3600) / 60);
     const secs = totalSecs % 60;
-    return `${hours} jam ${mins} menit ${secs} detik`;
+    return `${tu('time.hour', { n: hours })} ${tu('time.minute', { n: mins })} ${tu('time.second', { n: secs })}`;
 }
 
 const handler = async (m, { reply, tu }) => {
@@ -21,7 +21,7 @@ const handler = async (m, { reply, tu }) => {
 
     if (diff < COOLDOWN_MS) {
         const remaining = COOLDOWN_MS - diff;
-        return reply(tu('claim.cooldown', { remaining: formatRemaining(remaining) }));
+        return reply(tu('claim.cooldown', { remaining: formatRemaining(remaining, tu) }));
     }
 
     user.exp = (user.exp || 0) + CLAIM_EXP;

@@ -1,11 +1,5 @@
 import { resolvePhoneNumberFromMsg } from '../../lib/lid_helper.js';
-
-function cleanPhone(input) {
-    if (!input) return '';
-    let num = String(input).replace(/[^0-9]/g, '');
-    if (num.startsWith('08')) num = '628' + num.slice(2);
-    return num;
-}
+import { normalizePhone as cleanPhone } from '../../lib/group_utils.js';
 
 const handler = async (m, { client, from, text, isOwner, reply, tu }) => {
     if (!isOwner) {
@@ -42,5 +36,4 @@ handler.help = ['unban @user'];
 handler.tags = ['owner'];
 handler.desc = 'Membuka status banned akun (Khusus Owner)';
 handler.owner = true;
-handler.limit = false;
 export default handler;

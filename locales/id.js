@@ -16,34 +16,18 @@ export default {
   'error.no_sticker':       '⚠️ Balas/reply stiker dengan caption *.toimg* atau *.tovideo*',
   'error.no_viewonce':      '⚠️ Balas/reply pesan View-Once (Sekali Lihat) dengan caption *.rvo*',
   'error.viewonce_media_not_found': '⚠️ Media view-once tidak ditemukan pada pesan yang dibalas.',
-  'error.failed_sticker':   '❌ Gagal membuat sticker',
-  'error.failed_convert':   'Gagal convert stiker: {msg}',
-  'error.failed_viewonce':  'Gagal membuka view-once: {msg}',
-  'error.failed_qc':        'Gagal membuat quote sticker: {msg}',
-  'error.failed_hd':        '❌ Gagal memproses gambar HD: {msg}',
-  'error.hd_api_invalid':   '❌ Gagal memperbesar gambar: {reason}',
 
   // ── Sticker / Maker ────────────────────────────────────────
-  'sticker.converting':     '⏳ Stiker sedang diproses...',
   'sticker.audio_processing': 'Audio untuk stiker ini sedang diproses.',
   'toimg.success_image':    '✨ Berhasil dikonversi ke gambar!',
   'toimg.success_video':    '✨ Berhasil dikonversi ke video!',
-  'hd.success':             '✨ Hasil Upscale HD x{scale} selesai!',
 
   // ── QC ─────────────────────────────────────────────────────
-  'qc.no_input':            '⚠️ Masukkan teks atau reply pesan/gambar dengan caption *.qc*',
 
   // ── RVO ────────────────────────────────────────────────────
   'rvo.unlocked_label':     '🔓 *[View-Once Unlocked]*',
-  'rvo.owner_notify':       '📸 *Pesan Sekali Lihat (React 😢) dari {sender}*',
 
   // ── Ping ───────────────────────────────────────────────────
-  'ping.pong':              '🚀 *PONG!*',
-  'ping.latency':           '⚡ *Latency:* {ms} ms',
-  'ping.uptime':            '⏱️ *Uptime:* {d}d {h}h {m}m {s}s',
-  'ping.runtime':           '💻 *Runtime:* {runtime}',
-  'ping.ram':               '💾 *RAM Bot:* {used} MB / {total} GB',
-  'ping.database':          '🗄️ *Database:* {type}',
   'ping.message':           '🚀 *PONG!*\n\n⚡ *Latency:* {latency} ms\n⏱️ *Uptime:* {d}d {h}h {m}m {s}s\n💻 *Runtime:* {runtime}\n💾 *RAM Bot:* {used} MB / {total} GB\n🗄️ *Database:* {type}',
 
   // ── Menu ───────────────────────────────────────────────────
@@ -90,43 +74,6 @@ export default {
   'afk.returned_reason_suffix': ' setelah *{reason}*',
   'afk.dont_tag':           '🤫 Jangan tag *@{num}*!\n\nDia sedang *AFK*:\n💬 *Alasan:* {reason}\n⏳ *Sudah berlalu:* {duration}',
 
-  // ── Claim ──────────────────────────────────────────────────
-  'claim.cooldown':         '⏳ Kamu sudah melakukan klaim hari ini!\nSilakan tunggu *{remaining}* lagi untuk klaim berikutnya.',
-  'claim.success':          '🎁 *KLAIM HARIAN BERHASIL!*\n\n• Bonus Didapat : *+{exp} EXP*\n• Level Sekarang: *{level}*\n• Total EXP     : *{total} EXP*',
-  'claim.levelup':          '\n🆙 *LEVEL UP!* Selamat, kamu naik ke *Level {level}*!',
-  'claim.footer':           '\n\n_Kembali lagi besok untuk klaim bonus harian berikutnya!_',
-
-  // ── Profile ────────────────────────────────────────────────
-  'profile.header':         '📊 *PROFIL PENGGUNA*',
-  'profile.name':           '• Nama  : *{name}*',
-  'profile.role_owner':     '👑 Owner',
-  'profile.role_user':      'User',
-  'profile.role':           '• Role  : *{role}*',
-  'profile.level':          '• Level : *{level}*',
-  'profile.exp':            '• EXP   : *{exp} / {next}* ({pct}%)',
-  'profile.footer':         '_Dapatkan EXP dengan menggunakan perintah bot secara aktif!_',
-  'profile.banned_perm':    'Permanen',
-  'profile.banned_duration': '{d} hari {h} jam',
-  'profile.banned_hours':   '{h} jam',
-  'profile.banned':         '\n• Banned: *Ya ({duration})*',
-
-  // ── Leaderboard ────────────────────────────────────────────
-  'lb.header':              '🏆 *TOP 10 LEADERBOARD LEVEL & EXP* 🏆',
-  'lb.empty':               '🏆 *LEADERBOARD LEVEL*\n\nBelum ada data pengguna.',
-  'lb.row':                 '➥ Level: *{level}* | EXP: *{exp}*',
-  'lb.footer':              '_Gunakan bot secara aktif untuk mengumpulkan EXP & naik level!_',
-  'lb.anon':                'Pengguna #{n}',
-
-  // ── Menu ───────────────────────────────────────────────────
-  'menu.header':            '📖 *DAFTAR KATEGORI MENU*',
-  'menu.cat_header':        '📖 *MENU KATEGORI: {cat}*',
-  'menu.all_header':        '📖 *SEMUA PERINTAH BOT*',
-  'menu.cat_footer':        '_Ketik *.menu* untuk melihat semua kategori._',
-  'menu.all_footer':        '_Ketik nama perintah dengan awalan titik (contoh: *.ping*)_',
-  'menu.summary_footer':    '_Ketik *.menu [kategori]* atau klik tombol di bawah._',
-  'menu.show_all':          '• *.menu all* (Tampilkan semua)',
-  'menu.cat_entry':         '• *.menu {cat}* ({n} fitur)',
-
   // ── Anti-link ──────────────────────────────────────────────
   'antilink.status_header': '🔗 *ANTI-LINK GRUP*',
   'antilink.status_active': 'AKTIF ✅',
@@ -148,25 +95,18 @@ export default {
   'member.add_recently_left': '⚠️ *+{n}* baru saja keluar dari grup ini sehingga tidak dapat langsung dimasukkan kembali. Silakan undang melalui link grup.',
   'member.add_blocked':     '⚠️ Tidak dapat menambahkan *+{n}*. Pengguna memblokir bot atau setelan privasi membatasi undangan.',
   'member.add_invalid_number': '⚠️ Nomor *+{n}* tidak valid atau belum terdaftar di WhatsApp.',
-  'member.add_fail':        'Gagal menambahkan +{n} (WhatsApp status code: {code})',
   'member.kick_no_target':  '⚠️ Tag/reply anggota yang mau dikeluarkan.\nContoh: *.kick @user*',
   'member.kick_is_admin':   '⛔ Tidak bisa mengeluarkan sesama Admin grup.',
   'member.kick_success':    '✅ *+{n}* telah dikeluarkan dari grup.',
-  'member.kick_fail':       'Gagal mengeluarkan +{n} (WhatsApp status: {code})',
   'member.promote_no_target': '⚠️ Tag/reply anggota yang mau dinaikkan jadi Admin.',
   'member.promote_already': 'ℹ️ Dia sudah menjadi Admin grup.',
   'member.promote_success': '👑 *+{n}* sekarang menjadi Admin grup.',
-  'member.promote_fail':    'Gagal menaikkan +{n} (WhatsApp status: {code})',
   'member.demote_no_target': '⚠️ Tag/reply admin yang mau diturunkan.',
   'member.demote_not_admin': 'ℹ️ Dia bukan Admin grup.',
   'member.demote_success':  '⬇️ *+{n}* tidak lagi menjadi Admin grup.',
-  'member.demote_fail':     'Gagal menurunkan +{n} (WhatsApp status: {code})',
   'member.invite_dm':       '👋 Halo!\nAnda diundang oleh Admin untuk bergabung ke grup *{group}*:\n🔗 {link}',
 
   // ── Group: misc ────────────────────────────────────────────
-  'group.meta_success':     '💻 *Meta Action ({action}) Result:* Success',
-  'group.meta_fail':        '❌ Gagal memproses aksi {action}: {msg}',
-  'group.meta_group_only':  '❌ Perintah ini hanya dapat digunakan di dalam grup!',
 
   // ── Group: Anti-link warning ───────────────────────────────
   'antilink.warn':          '⚠️ *ANTI-LINK AKTIF!*\n\nMaaf @{num}, link dilarang dikirim di grup ini. Pesanmu telah dihapus otomatis.',
@@ -250,11 +190,9 @@ export default {
   'setdemote.saved':        '✅ *Pesan Demote Berhasil Disimpan!*\n\nNotifikasi penurunan admin di grup ini telah diperbarui.',
 
   // ── HD Image ───────────────────────────────────────────────
-  'hd.no_image':            'Reply atau kirim gambar dengan caption *.hd*',
 
   // ── Owner / generic ────────────────────────────────────────
   'owner.only':             '⛔ Perintah ini khusus untuk Owner bot!',
-  'owner.only_main':        '⛔ Perintah ini khusus untuk Owner utama!',
 
   // ── Q ──────────────────────────────────────────────────────
   'q.no_reply':             '⚠️ Balas/reply pesan yang sedang me-reply pesan lain dengan *.q*',
@@ -262,6 +200,7 @@ export default {
   // ── Downloader ─────────────────────────────────────────────
   'downloader.cobalt_no_link': '⚠️ Kirim link yang mau diunduh.\n\n*Contoh:*\n• *{prefix}{cmd} https://youtu.be/xxxx*\n• *{prefix}{cmd} audio https://youtu.be/xxxx*',
   'downloader.cobalt_local':   '⚠️ Instance cobalt ini memakai *local processing* — belum didukung.',
+  'downloader.cobalt_all_failed': '⚠️ Semua provider Cobalt gagal.',
   'downloader.spotify_no_input': '⚠️ Masukkan judul lagu atau link Spotify!\n\n*Contoh:*\n• *{prefix}{cmd} Faded Alan Walker*\n• *{prefix}{cmd} https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3*',
   'downloader.spotify_caption': '🎵 *SPOTIFY DOWNLOADER*\n\n• *Judul:* {title}\n• *Artis:* {artist}\n• *Durasi:* {duration}\n{album}{date}• *Link:* {link}\n\n_Sedang mengirim audio..._',
 
@@ -457,17 +396,18 @@ export default {
   'toggle.leave':            '👋 Pesan member keluar (leave) berhasil *{status}*.',
   'toggle.detect':           '🔔 Notifikasi promote/demote berhasil *{status}*.',
   'toggle.antilink':         '🔗 Anti-link grup berhasil *{status}*.',
+  'toggle.nsfw':             '🔞 Konten NSFW grup berhasil *{status}*.',
+
+  // ── Satuan waktu ───────────────────────────────────────────
+  'time.hour':               '{n} jam',
+  'time.minute':             '{n} menit',
+  'time.second':             '{n} detik',
   'toggle.autoread_status_on':  '✅ *Auto-Read Status/Story AKTIF!*\nBot akan otomatis membaca setiap status WhatsApp yang masuk.',
   'toggle.autoread_status_off': '❌ *Auto-Read Status/Story NONAKTIF!*',
   'toggle.unknown_owner':    '⚠️ *PENGATURAN TIDAK DIKENALI*\n\n*Pilihan Tersedia (Khusus Owner):*\n• *.on grup* / *.off grup* (Mode Respon Grup)\n• *.on bot* / *.off bot* (Mode Publik / Self)\n• *.on status* / *.off status* (Auto-Read Story)\n• *.on autoread* / *.off autoread* (Auto-Read Pesan)\n• *.on anticall* / *.off anticall* (Anti-Panggilan)',
   'toggle.unknown_user':     '⚠️ *PENGATURAN TIDAK DIKENALI*\n\nPengaturan bot hanya dapat diubah oleh Owner.',
 
   // ── Connection / Auth ──────────────────────────────────────
-  'connect.pairing_code':   'KODE PAIRING BOT: [  {code}  ]',
-  'connect.success':        'Koneksi WhatsApp berhasil tersambung!',
-  'connect.paired':         'Berhasil terhubung ke akun! JID: {jid}',
-  'connect.disconnected':   'Koneksi terputus: {reason}',
-  'connect.too_old':        'Mendeteksi client_too_old, menjalankan auto-recover...',
 
   // ── Werewolf ─────────────────────────────────────────────
   'ww.group_only':            '🐺 Werewolf cuma bisa dimainin di *grup*.',
@@ -522,7 +462,6 @@ export default {
   'anticall.warn':            '⚠️ *ANTI-CALL AKTIF!*\n\nMaaf, bot tidak menerima panggilan telepon ataupun video.\n{tambah}\n\nSetelah masa banned selesai, akun Anda akan otomatis di-unban oleh sistem.',
   'anticall.extra_repeat':    '⚠️ Anda menelepon lagi saat status banned masih aktif! Hukuman banned ditambah *+30 Hari* lagi (Total sisa: *{total} Hari* hingga *{date}*).',
   'anticall.extra_first':     'Akun Anda otomatis di-banned selama *30 Hari* (hingga *{date}*).',
-  'revoke.notice':            '⚠️ *Pesan Ditarik*',
 
   // ── Werewolf: UI ─────────────────────────────────────────
   'ww.help':          '🐺 ✦ ━━ *WEREWOLF* ━━ ✦ 🐺\n\n*.ww start* — buka lobby baru (kamu jadi host)\n*.ww join* — gabung lobby\n*.ww leave* — keluar lobby\n*.ww players* — daftar pemain\n*.ww begin* — (host) mulai game\n*.ww stop* — (host) bubarin game\n*.ww roles* — penjelasan semua role & kubu\n*.ww myrole* — kirim ulang role kamu lewat DM\n\nMinimal {min} pemain, maksimal {max}.\nAksi malam lewat *tombol di DM bot*, sidang siang lewat *tombol di grup*.',
@@ -730,13 +669,8 @@ export default {
   'downloader.cobalt_caption': '✅ *{name}*',
   // ── Media stream / TikTok errors ─────────────────────────
   'error.media_stream_empty': 'Media stream kosong (0 bytes dari server provider).',
-  'error.tiktok_no_id': 'ID video TikTok tidak ditemukan.',
-  'error.tiktok_no_data': 'Data TikTok tidak ditemukan.',
-  'error.tiktok_not_found': 'Video TikTok tidak ditemukan.',
-  'error.media_not_found': 'Tidak ada pesan {type} yang ditemukan.',
   // ── Database adapter config ──────────────────────────────
-  'database.err_mongodb_uri': 'MONGODB_URI belum dikonfigurasi di environment!',
-  'database.err_supabase_env': 'SUPABASE_URL atau SUPABASE_KEY belum dikonfigurasi di environment!',
+  'database.err_unsupported': 'DB_DRIVER={driver} belum didukung. Pakai sqlite.',
 
   // ── Lang command ─────────────────────────────────────────
   'lang.current':        '🌐 Bahasa aktifmu sekarang: *{lang}*',
@@ -745,4 +679,11 @@ export default {
   'lang.global_changed': '✅ Bahasa global bot diganti ke *{lang}* oleh owner.',
   'lang.list':           '🌐 *Locale tersedia:*\n{list}\n\nGunakan: *.lang [kode]*',
   'lang.reset':          '✅ Bahasa personalmu direset ke default global.',
+
+  // ── API client ─────────────────────────────────────────────
+  'api.err_timeout':     'Layanan [{api}] timeout. Server sedang sibuk.',
+  'api.err_auth':        'API Key [{api}] tidak valid atau kuota habis.',
+  'api.err_not_found':   'Endpoint atau data tidak ditemukan pada [{api}].',
+  'api.err_server':      'Server penyedia [{api}] sedang gangguan sementara.',
+  'api.err_request':     'Gagal request ke [{api}].',
 };

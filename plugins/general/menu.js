@@ -105,6 +105,5 @@ const handler = async (m, { from, args, isOwner, reply, getPlugins, tu }) => {
 handler.command = ['menu', 'list', 'help'];
 handler.help = ['menu [kategori]'];
 handler.tags = ['general'];
-handler.limit = false;
 handler.desc = 'Menampilkan menu perintah per kategori';
 export default handler;

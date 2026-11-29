@@ -30,7 +30,7 @@ export async function resolveCobaltData(requestFn, payload, timeout = 60000) {
             lastErr = err;
         }
     }
-    throw lastErr || new Error('Semua provider Cobalt gagal.');
+    throw lastErr || new Error(global.t('downloader.cobalt_all_failed'));
 }
 
 const handler = async (m, { client, from, text, usedPrefix, command, reply, tu }) => {
@@ -102,6 +102,5 @@ handler.command = ['cobalt', 'dl', 'download', 'unduh'];
 handler.help = ['dl <link>', 'dl audio <link>'];
 handler.tags = ['downloader'];
 handler.desc = 'Unduh video/audio dari YouTube, TikTok, Instagram, Twitter, dll via Cobalt';
-handler.limit = 1;
 
 export default handler;

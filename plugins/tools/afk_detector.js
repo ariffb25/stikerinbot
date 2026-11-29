@@ -1,12 +1,12 @@
-function formatDuration(ms) {
+function formatDuration(ms, t) {
     const totalSec = Math.floor(ms / 1000);
     const h = Math.floor(totalSec / 3600);
     const m = Math.floor((totalSec % 3600) / 60);
     const s = totalSec % 60;
     const parts = [];
-    if (h > 0) parts.push(`${h} Jam`);
-    if (m > 0) parts.push(`${m} Menit`);
-    parts.push(`${s} Detik`);
+    if (h > 0) parts.push(t('time.hour', { n: h }));
+    if (m > 0) parts.push(t('time.minute', { n: m }));
+    parts.push(t('time.second', { n: s }));
     return parts.join(' ');
 }
 
@@ -30,7 +30,7 @@ const handler = async (m, { tu = global.t } = {}) => {
         const senderNum = m.realPhone || m.senderNumber || m.sender.split('@')[0].split(':')[0];
         const mentionJid = `${senderNum}@s.whatsapp.net`;
         const reasonSuffix = reason ? ` ${tu('afk.returned_reason_suffix', { reason })}` : '';
-        const caption = tu('afk.returned', { num: senderNum, reason_suffix: reasonSuffix, duration: formatDuration(afkDuration) });
+        const caption = tu('afk.returned', { num: senderNum, reason_suffix: reasonSuffix, duration: formatDuration(afkDuration, tu) });
 
         await m.reply(caption, { mentions: [mentionJid, m.sender] });
     }
@@ -51,7 +51,7 @@ const handler = async (m, { tu = global.t } = {}) => {
             const taggedNum = jid.split('@')[0].split(':')[0];
             const mentionJid = `${taggedNum}@s.whatsapp.net`;
 
-            const caption = tu('afk.dont_tag', { num: taggedNum, reason, duration: formatDuration(afkDuration) });
+            const caption = tu('afk.dont_tag', { num: taggedNum, reason, duration: formatDuration(afkDuration, tu) });
 
             await m.reply(caption, { mentions: [mentionJid, jid] });
             break; // Cukup 1 peringatan per pesan

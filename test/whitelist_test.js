@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { getBotSettings, updateBotSettings } from '../lib/settings.js';
+import { getBotSettings, updateBotSettings, isAccessAllowed } from '../lib/settings.js';
 
 test('whitelist group bypasses self mode filter', async () => {
   const originalSettings = getBotSettings();
@@ -18,15 +18,8 @@ test('whitelist group bypasses self mode filter', async () => {
   expect(settings.publicMode).toBe(false);
   expect(settings.whitelistGroups).toContain(testGroup);
 
-  // Evaluasi filter seperti di index.js & jadibot_zapo.js
-  const evaluateAccess = (isOwner, isGroup, chat) => {
-    if (!isOwner) {
-      const isWhitelistedGroup = isGroup && Array.isArray(settings.whitelistGroups) && settings.whitelistGroups.includes(chat);
-      if (!settings.publicMode && !isWhitelistedGroup) return false;
-      if (isGroup && !settings.groupMode) return false;
-    }
-    return true;
-  };
+  // Predikat produksi (index.js, jadibot_zapo.js memakai ini)
+  const evaluateAccess = (isOwner, isGroup, chat) => isAccessAllowed({ isOwner, isGroup, chat, settings });
 
   // 1. Owner selalu boleh
   expect(evaluateAccess(true, true, nonWhitelistedGroup)).toBe(true);

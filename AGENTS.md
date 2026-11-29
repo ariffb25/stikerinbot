@@ -9,7 +9,7 @@
 # Install dependencies
 bun install
 
-# Run unit tests
+# Run unit tests (DB otomatis diarahkan ke tmp/test-db via bunfig.toml)
 bun test
 
 # Run a single focused test

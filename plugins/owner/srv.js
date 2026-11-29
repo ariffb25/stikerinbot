@@ -241,7 +241,6 @@ handler.command = ['srv', 'server', 'serverinfo'];
 handler.help = ['srv'];
 handler.tags = ['owner'];
 handler.desc = 'Menampilkan statistik server, memori runtime V8, process resource, dan CPU load';
-handler.limit = false;
 handler.owner = true;
 handler.group = false;
 handler.private = false;

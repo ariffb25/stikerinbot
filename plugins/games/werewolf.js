@@ -256,11 +256,7 @@ handler.help = ['werewolf'];
 handler.tags = ['game'];
 handler.desc = 'Game Werewolf (WW) interaktif khusus grup';
 
-handler.limit = false;
 handler.owner = false;
-handler.premium = false;
 handler.group = true;
 handler.private = false;
-handler.register = true;
-handler.delay = true;
 export default handler;

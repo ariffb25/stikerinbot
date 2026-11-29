@@ -32,5 +32,4 @@ handler.command = ['owner', 'creator', 'pemilik'];
 handler.help = ['owner'];
 handler.tags = ['general'];
 handler.desc = 'Mengirim kartu kontak WhatsApp owner bot';
-handler.limit = false;
 export default handler;

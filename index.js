@@ -1,25 +1,21 @@
 import './lib/config.js';
-import { WaClient, createStore, createPinoLogger, WA_DISCONNECT_REASONS, fetchLatestWaWebVersion, downloadMediaMessage, unwrapMessage, getContentType } from 'zapo-js';
+import { WaClient, createStore, createPinoLogger, fetchLatestWaWebVersion, downloadMediaMessage, unwrapMessage, getContentType } from 'zapo-js';
 import { createSqliteStore } from '@zapo-js/store-sqlite';
 import { createMediaProcessor } from '@zapo-js/media-utils';
 import './lib/database.js';
 import fs from 'fs';
-import { exec } from 'child_process';
 import { tmpdir } from 'os';
 import path from 'path';
-import Crypto from 'crypto';
-import webp from 'node-webpmux';
 import axios from 'axios';
-import * as cheerio from 'cheerio';
 import qrcode from 'qrcode-terminal';
 
 import { resolvePhoneNumberFromMsg, resolvePhoneNumberFromLid } from './lib/lid_helper.js';
 import { restoreClonedSessions } from './lib/jadibot_zapo.js';
 import { loadPlugins, startPluginWatcher, handlePluginMessage, getLoadedPlugins } from './lib/plugin_manager.js';
-import { smsg } from './lib/simple.js';
+import { smsg, downloadMedia } from './lib/simple.js';
 import { getRichHandler } from './lib/rich_handler.js';
 import { handleDeadPlayerChat, restoreWwGames } from './lib/werewolf.js';
-import { getBotSettings } from './lib/settings.js';
+import { getBotSettings, isAccessAllowed } from './lib/settings.js';
 import { startBannedExpiryScheduler } from './lib/banned_scheduler.js';
 import { evaluateAntiCall } from './lib/anti_call.js';
 import { messageCache } from './lib/message_cache.js';
@@ -74,31 +70,21 @@ function markSentMessageId(id) {
     sentMessageIds.add(id);
 }
 
-function saveToStore(msg) {
-    messageCache.save(msg);
-}
-
-function getFromStore(id) {
-    return messageCache.get(id);
-}
-
-function cleanOldCache() {
+async function cleanOldCache() {
     messageCache.clean();
     try {
         const tmp = tmpdir();
         const now = Date.now();
-        const files = fs.readdirSync(tmp);
-        for (const file of files) {
-            if (/^[a-z0-9]+_(in|out|stk|pp|timg)/i.test(file)) {
-                const fp = path.join(tmp, file);
-                try {
-                    const st = fs.statSync(fp);
-                    if (now - st.mtimeMs > 30 * 60 * 1000) {
-                        fs.unlinkSync(fp);
-                    }
-                } catch {}
-            }
-        }
+        // async: scan /tmp bisa ratusan entri, jangan blok event loop
+        const files = await fs.promises.readdir(tmp);
+        await Promise.all(files.map(async (file) => {
+            if (!/^[a-z0-9]+_(in|out|stk|pp|timg)/i.test(file)) return;
+            const fp = path.join(tmp, file);
+            try {
+                const st = await fs.promises.stat(fp);
+                if (now - st.mtimeMs > 30 * 60 * 1000) await fs.promises.unlink(fp);
+            } catch {}
+        }));
     } catch {}
     if (typeof Bun !== 'undefined' && typeof Bun.gc === 'function') {
         Bun.gc(true);
@@ -106,12 +92,12 @@ function cleanOldCache() {
 }
 
 // Scheduled maintenance: bersihkan cache pesan lama, temp files, dan Bun GC tiap 30 menit
-const maintenanceTimer = setInterval(cleanOldCache, 30 * 60 * 1000);
+const maintenanceTimer = setInterval(() => cleanOldCache().catch(() => {}), 30 * 60 * 1000);
 if (maintenanceTimer.unref) maintenanceTimer.unref();
-cleanOldCache();
+cleanOldCache().catch(() => {});
 
 // In-memory cache untuk user-names.json & settings untuk eliminasi sync I/O di loop pesan
-const CUSTOM_NAME_FILE = './db/user-names.json';
+const CUSTOM_NAME_FILE = `./${process.env.DB_DIR || 'db'}/user-names.json`;
 let customNamesCache = null;
 let saveCustomNameTimer = null;
 
@@ -141,8 +127,17 @@ function flushCustomNameDbSync() {
 }
 
 process.on('beforeExit', flushCustomNameDbSync);
-process.on('SIGINT', () => { flushCustomNameDbSync(); process.exit(0); });
-process.on('SIGTERM', () => { flushCustomNameDbSync(); process.exit(0); });
+// lib/database.js memegang SIGINT/SIGTERM; hook ini dipanggil sebelum DB flush + exit.
+global.onShutdown = async () => {
+    flushCustomNameDbSync();
+    try {
+        // jangan biarkan disconnect menggantung shutdown
+        await Promise.race([
+            client ? client.disconnect() : Promise.resolve(),
+            new Promise((r) => { const t = setTimeout(r, 5000); t.unref?.(); })
+        ]);
+    } catch (e) {}
+};
 
 function setCustomName(userId, name) {
     const db = getCustomNameDb();
@@ -177,41 +172,6 @@ function resolveUserDisplayName(senderJid, pushName = null) {
     return 'User';
 }
 
-const SETTING_FILE = `./db/settings-${AUTH_DIR_NAME}.json`;
-let autoReadStatusCache = null;
-
-function getAutoReadStatusSetting() {
-    if (autoReadStatusCache !== null) return autoReadStatusCache;
-    if (fs.existsSync(SETTING_FILE)) {
-        try {
-            const data = JSON.parse(fs.readFileSync(SETTING_FILE, 'utf8'));
-            autoReadStatusCache = typeof data.autoReadStatus === 'boolean' ? data.autoReadStatus : true;
-            return autoReadStatusCache;
-        } catch (e) {}
-    }
-    autoReadStatusCache = true;
-    return autoReadStatusCache;
-}
-
-function setAutoReadStatusSetting(enabled) {
-    autoReadStatusCache = enabled;
-    let data = {};
-    if (fs.existsSync(SETTING_FILE)) {
-        try { data = JSON.parse(fs.readFileSync(SETTING_FILE, 'utf8')); } catch (e) {}
-    }
-    data.autoReadStatus = enabled;
-    try {
-        const content = JSON.stringify(data, null, 2);
-        if (typeof Bun !== 'undefined' && typeof Bun.write === 'function') {
-            Bun.write(SETTING_FILE, content).catch(() => {});
-        } else {
-            fs.writeFileSync(SETTING_FILE, content, 'utf8');
-        }
-    } catch (e) {
-        console.error('[Setting Save Error]', e.message);
-    }
-}
-
 function getRealMessage(message) {
     if (!message) return message;
     if (message.ephemeralMessage?.message) return getRealMessage(message.ephemeralMessage.message);
@@ -220,17 +180,6 @@ function getRealMessage(message) {
     if (message.viewOnceMessageV2Extension?.message) return getRealMessage(message.viewOnceMessageV2Extension.message);
     if (message.documentWithCaptionMessage?.message) return getRealMessage(message.documentWithCaptionMessage.message);
     return message;
-}
-
-function checkIfViewOnce(message) {
-    if (!message) return false;
-    if (message.viewOnceMessage || message.viewOnceMessageV2 || message.viewOnceMessageV2Extension) return true;
-    if (message.ephemeralMessage?.message) return checkIfViewOnce(message.ephemeralMessage.message);
-    if (message.documentWithCaptionMessage?.message) return checkIfViewOnce(message.documentWithCaptionMessage.message);
-    if (message.imageMessage?.viewOnce) return true;
-    if (message.videoMessage?.viewOnce) return true;
-    if (message.audioMessage?.viewOnce) return true;
-    return false;
 }
 
 function getMessageType(msg) {
@@ -437,7 +386,7 @@ function setupClientMessageLogging(cli) {
             appendChatLog(`[${new Date().toISOString()}] [${mType}] From: (${myName} <${myJid}>) | Chat: (${chatTargetName}) | Msg: ${parsed.text || ''}\n`);
 
             if (res?.id) {
-                saveToStore(rawMsgObj);
+                messageCache.save(rawMsgObj);
             }
         } catch (err) {
             console.error('[Outgoing Log Error]', err);
@@ -449,438 +398,9 @@ function setupClientMessageLogging(cli) {
     cli.message._sendWrapped = true;
 }
 
-function isTargetUser(senderJid) {
-    return false;
-}
-
-async function reportErrorToGroup(errorMessage, senderJid, msgKey = null) {
-    if (!client) return;
-    try {
-        if (msgKey) {
-            const targetJid = msgKey.remoteJidAlt || msgKey.remoteJid;
-            await client.sendMessage(targetJid, { reactionMessage: { key: msgKey, text: '❌' } }).catch(() => {});
-        }
-    } catch (err) {
-        console.error("[Report Error]", err);
-    }
-}
-
-async function convertToWebp(buffer, mediaType) {
-    const randomName = Crypto.randomBytes(6).readUIntLE(0, 6).toString(36);
-    const inputExt = mediaType === 'video' ? 'mp4' : 'jpg';
-    const tmpIn = path.join(tmpdir(), `${randomName}_in.${inputExt}`);
-    const tmpOut = path.join(tmpdir(), `${randomName}_out.webp`);
-    fs.writeFileSync(tmpIn, buffer);
-    const runFfmpeg = (cmd) => new Promise((resolve, reject) => {
-        exec(cmd, { timeout: 30000, killSignal: 'SIGKILL' }, (error) => { if (error) reject(error); else resolve(); });
-    });
-    try {
-        if (mediaType !== 'video') {
-            const cmd = `ffmpeg -i "${tmpIn}" -vcodec libwebp -vf "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba" -lossless 0 -q:v 60 -y "${tmpOut}"`;
-            await runFfmpeg(cmd);
-            return fs.readFileSync(tmpOut);
-        }
-        const passes = [
-            { scale: 512, fps: 12, q: 35, comp: 6 },
-            { scale: 384, fps: 10, q: 25, comp: 6 },
-            { scale: 320, fps: 8, q: 18, comp: 6 }
-        ];
-        let finalBuffer = null;
-        for (const p of passes) {
-            const cmd = `ffmpeg -i "${tmpIn}" -vcodec libwebp -vf "scale=${p.scale}:${p.scale}:force_original_aspect_ratio=decrease,pad=${p.scale}:${p.scale}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba,fps=${p.fps}" -loop 0 -t 14 -an -lossless 0 -compression_level ${p.comp} -q:v ${p.q} -preset default -y "${tmpOut}"`;
-            await runFfmpeg(cmd);
-            finalBuffer = fs.readFileSync(tmpOut);
-            if (finalBuffer.length < 870000) break;
-        }
-        return finalBuffer;
-    } finally {
-        try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch (e) {}
-        try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch (e) {}
-    }
-}
-
-async function addExif(webpSticker, packname) {
-    const img = new webp.Image();
-    const json = {
-        "sticker-pack-id": Crypto.randomBytes(32).toString("hex"),
-        "sticker-pack-name": packname,
-        "sticker-pack-publisher": "",
-        "emojis": [""]
-    };
-    const exifAttr = Buffer.from([
-        0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00,
-        0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x16, 0x00, 0x00, 0x00,
-    ]);
-    const jsonBuffer = Buffer.from(JSON.stringify(json), "utf-8");
-    const exif = Buffer.concat([exifAttr, jsonBuffer]);
-    exif.writeUIntLE(jsonBuffer.length, 14, 4);
-    await img.load(webpSticker);
-    img.exif = exif;
-    return await img.save(null);
-}
-
-async function convertWebpToMedia(webpBuffer, isAnimated = false) {
-    const randomName = Crypto.randomBytes(6).readUIntLE(0, 6).toString(36);
-    const ext = isAnimated ? 'mp4' : 'jpg';
-    const tmpOut = path.join(tmpdir(), `${randomName}_out.${ext}`);
-    let tmpIn = '';
-
-    let inputBuf = webpBuffer;
-    if (isAnimated) {
-        try {
-            inputBuf = await sharp(webpBuffer, { animated: true }).gif().toBuffer();
-            tmpIn = path.join(tmpdir(), `${randomName}_stk.gif`);
-        } catch (e) {
-            tmpIn = path.join(tmpdir(), `${randomName}_stk.webp`);
-        }
-    } else {
-        tmpIn = path.join(tmpdir(), `${randomName}_stk.webp`);
-    }
-    fs.writeFileSync(tmpIn, inputBuf);
-
-    let ffmpegCmd = isAnimated
-        ? `ffmpeg -y -i "${tmpIn}" -pix_fmt yuv420p -c:v libx264 -movflags +faststart "${tmpOut}"`
-        : `ffmpeg -y -i "${tmpIn}" -vcodec mjpeg "${tmpOut}"`;
-
-    return new Promise((resolve, reject) => {
-        exec(ffmpegCmd, { timeout: 30000, killSignal: 'SIGKILL' }, (error) => {
-            try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch (e) {}
-            if (error) {
-                try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch (e) {}
-                reject(error);
-            } else {
-                try {
-                    const outBuf = fs.readFileSync(tmpOut);
-                    if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut);
-                    resolve({ buffer: outBuf, isVideo: isAnimated });
-                } catch (e) { reject(e); }
-            }
-        });
-    });
-}
-
-async function downloadMsgMedia(msg, type) {
-    if (client?.message?.downloadBytes) {
-        try {
-            const bytes = await client.message.downloadBytes(msg);
-            if (bytes && bytes.length > 0) return Buffer.from(bytes);
-        } catch (_) {}
-    }
-
-    let target = msg?.message || msg;
-    target = unwrapMessage(target) || target;
-
-    let media = (type && target?.[`${type}Message`]) || target?.imageMessage || target?.videoMessage || target?.audioMessage || target?.stickerMessage || target?.documentMessage;
-
-    if (!media && target?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        const quoted = unwrapMessage(target.extendedTextMessage.contextInfo.quotedMessage) || target.extendedTextMessage.contextInfo.quotedMessage;
-        target = quoted;
-        media = (type && target?.[`${type}Message`]) || target?.imageMessage || target?.videoMessage || target?.audioMessage || target?.stickerMessage || target?.documentMessage;
-    }
-
-    if (!media) throw new Error(global.t('error.media_not_found', { type: type || 'media' }));
-
-    if (client?.message?.downloadBytes) {
-        try {
-            const bytes = await client.message.downloadBytes(target);
-            if (bytes && bytes.length > 0) return Buffer.from(bytes);
-        } catch (_) {}
-    }
-
-    const stream = await downloadMediaMessage(target);
-    const chunks = [];
-    for await (const chunk of stream) {
-        chunks.push(chunk);
-    }
-    return Buffer.concat(chunks);
-}
-
-async function handleStickerCommand(msg, customClient = null) {
-    const from = msg.key.remoteJidAlt || msg.key.remoteJid;
-    const messageContent = getRealMessage(msg.message);
-    let mediaMessage = null;
-    let downloadType = null;
-    let actualType = null;
-
-    const processMessage = (content) => {
-        if (content?.imageMessage) { mediaMessage = content.imageMessage; downloadType = 'image'; actualType = 'image'; }
-        else if (content?.videoMessage) { mediaMessage = content.videoMessage; downloadType = 'video'; actualType = 'video'; }
-        else if (content?.stickerMessage) { mediaMessage = content.stickerMessage; downloadType = 'sticker'; actualType = 'sticker'; }
-        else if (content?.documentMessage) {
-            const mime = content.documentMessage.mimetype || '';
-            if (mime.startsWith('image/')) { mediaMessage = content.documentMessage; downloadType = 'document'; actualType = 'image'; }
-            else if (mime.startsWith('video/')) { mediaMessage = content.documentMessage; downloadType = 'document'; actualType = 'video'; }
-        }
-    };
-
-    processMessage(messageContent);
-    if (!mediaMessage && messageContent?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        const quoted = getRealMessage(messageContent.extendedTextMessage.contextInfo.quotedMessage);
-        processMessage(quoted);
-    }
-
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-
-    if (!mediaMessage) {
-        await reportErrorToGroup('Tidak ada media dikirim bersama command stiker', from, msg.key);
-        return;
-    }
-
-    try {
-        const buffer = await downloadMsgMedia(msg, actualType);
-        if (actualType === 'sticker') {
-            const exifBuffer = await addExif(buffer, "AMBATRON");
-            await (customClient || client).sendMessage(from, { sticker: exifBuffer }, { quoted: quotedMsg });
-        } else {
-            const webpBuffer = await convertToWebp(buffer, actualType);
-            const exifBuffer = await addExif(webpBuffer, "AMBATRON");
-            await (customClient || client).sendMessage(from, { sticker: exifBuffer }, { quoted: quotedMsg });
-        }
-    } catch (err) {
-        console.error("Error creating/sending sticker:", err);
-        await reportErrorToGroup(err.message || 'Gagal membuat sticker', from, msg.key);
-    }
-}
-
-async function handleQcCommand(msg) {
-    const from = msg.key.remoteJid;
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-    const content = getRealMessage(msg.message);
-    let caption = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || '';
-    caption = caption.replace(/^\.qc(c)?/i, '').trim();
-    let targetQuoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    let targetMsg = targetQuoted ? getRealMessage(targetQuoted) : null;
-    if (!caption && targetMsg) {
-        caption = targetMsg.conversation || targetMsg.extendedTextMessage?.text || targetMsg.imageMessage?.caption || '';
-    }
-    let isImage = Boolean(content?.imageMessage || targetMsg?.imageMessage);
-    let mediaBuffer = null;
-    if (isImage) {
-        try {
-            const targetMediaMsg = content?.imageMessage ? msg : { message: targetQuoted, key: msg.key };
-            const buf = await downloadMsgMedia(targetMediaMsg, 'image');
-            mediaBuffer = buf;
-        } catch (e) {}
-    }
-    if (!caption && !mediaBuffer) {
-        return client.sendMessage(from, { text: global.t('qc.no_input') }, { quoted: quotedMsg });
-    }
-    const isQuoting = Boolean(msg.message?.extendedTextMessage?.contextInfo?.quotedMessage);
-    let targetSender = '';
-    let rawPushName = null;
-    if (isQuoting) {
-        targetSender = msg.message.extendedTextMessage.contextInfo.participant || msg.message.extendedTextMessage.contextInfo.remoteJid || '';
-        rawPushName = msg.message.extendedTextMessage.contextInfo.pushName || null;
-    } else {
-        targetSender = msg.key.participant || msg.key.remoteJid || '';
-        rawPushName = msg.key.fromMe ? (client.user?.name || 'Me') : msg.pushName;
-    }
-    const targetName = resolveUserDisplayName(targetSender, rawPushName);
-    try {
-        let ppBuffer = null;
-        try {
-            const ppRes = await client.profile?.getProfilePicture?.(targetSender, 'preview').catch(() => null);
-            const directUrl = ppRes?.url || (typeof ppRes === 'string' ? ppRes : null);
-            if (directUrl) {
-                const res = await axios.get(directUrl, { responseType: 'arraybuffer', timeout: 5000 });
-                ppBuffer = Buffer.from(res.data);
-            }
-        } catch (e) {}
-        const pngBuffer = await generateQcSticker(targetName, caption, ppBuffer, mediaBuffer);
-        const webpSticker = await convertToWebp(pngBuffer, 'image');
-        const exifBuffer = await addExif(webpSticker, "AMBATRON");
-        await client.sendMessage(from, { sticker: exifBuffer }, { quoted: quotedMsg });
-    } catch (err) {
-        console.error('[QC Error]', err);
-        await reportErrorToGroup(`Gagal membuat quote sticker: ${err.message}`, from, msg.key);
-    }
-}
-
-async function handleToImgCommand(msg) {
-    const from = msg.key.remoteJidAlt || msg.key.remoteJid;
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-    const content = getRealMessage(msg.message);
-    let stickerMessage = null;
-    if (content?.stickerMessage) {
-        stickerMessage = content.stickerMessage;
-    } else if (content?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        const q = getRealMessage(content.extendedTextMessage.contextInfo.quotedMessage);
-        if (q?.stickerMessage) stickerMessage = q.stickerMessage;
-    }
-    if (!stickerMessage) {
-        return client.sendMessage(from, { text: global.t('error.no_sticker') }, { quoted: quotedMsg });
-    }
-    try {
-        const isAnimated = Boolean(stickerMessage.isAnimated);
-        const buffer = await downloadMsgMedia({ message: content, key: msg.key }, 'sticker');
-        const result = await convertWebpToMedia(buffer, isAnimated);
-        if (result.isVideo) {
-            await client.sendMessage(from, { video: result.buffer, caption: global.t('toimg.success_video') }, { quoted: quotedMsg });
-        } else {
-            await client.sendMessage(from, { image: result.buffer, caption: global.t('toimg.success_image') }, { quoted: quotedMsg });
-        }
-    } catch (err) {
-        console.error('[ToImg Error]', err);
-        await reportErrorToGroup(`Gagal convert stiker: ${err.message}`, from, msg.key);
-    }
-}
-
-async function handleRvoCommandUniversal(msg) {
-    const from = msg.key.remoteJid;
-    if (!from) return;
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-    const content = msg.message;
-    let targetQuoted = content?.extendedTextMessage?.contextInfo?.quotedMessage;
-    let targetViewOnce = null;
-    if (targetQuoted) {
-        targetViewOnce = targetQuoted.viewOnceMessage?.message || targetQuoted.viewOnceMessageV2?.message || targetQuoted.viewOnceMessageV2Extension?.message || targetQuoted;
-    }
-    if (!targetViewOnce) {
-        return client.sendMessage(from, { text: global.t('error.no_viewonce') }, { quoted: quotedMsg });
-    }
-    try {
-        const realMsg = getRealMessage(targetViewOnce);
-        const imageMsg = realMsg?.imageMessage;
-        const videoMsg = realMsg?.videoMessage;
-        const audioMsg = realMsg?.audioMessage;
-        if (imageMsg) {
-            const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'image');
-            await client.sendMessage(from, { image: buf, mimetype: imageMsg.mimetype || 'image/jpeg', caption: imageMsg.caption || global.t('rvo.unlocked_label') }, { quoted: quotedMsg });
-        } else if (videoMsg) {
-            const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'video');
-            await client.sendMessage(from, { video: buf, mimetype: videoMsg.mimetype || 'video/mp4', caption: videoMsg.caption || global.t('rvo.unlocked_label') }, { quoted: quotedMsg });
-        } else if (audioMsg) {
-            const buf = await downloadMsgMedia({ message: targetViewOnce, key: msg.key }, 'audio');
-            await client.sendMessage(from, { audio: buf, mimetype: audioMsg.mimetype || 'audio/mp4', ptt: audioMsg.ptt || false }, { quoted: quotedMsg });
-        } else {
-            await client.sendMessage(from, { text: global.t('error.viewonce_media_not_found') }, { quoted: quotedMsg });
-        }
-    } catch (err) {
-        console.error('[RVO Error]', err);
-        await reportErrorToGroup(`Gagal membuka view-once: ${err.message}`, from, msg.key);
-    }
-}
-
-async function handleHdImageCommand(msg, scaleParam) {
-    const from = msg.key.remoteJidAlt || msg.key.remoteJid;
-    const messageContent = getRealMessage(msg.message);
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-    let mediaMessage = null;
-    if (messageContent?.imageMessage) {
-        mediaMessage = messageContent.imageMessage;
-    } else if (messageContent?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        const quoted = getRealMessage(messageContent.extendedTextMessage.contextInfo.quotedMessage);
-        if (quoted?.imageMessage) mediaMessage = quoted.imageMessage;
-    }
-    if (!mediaMessage) {
-        return client.sendMessage(from, { text: global.t('hd.no_image') }, { quoted: quotedMsg });
-    }
-    let scale = scaleParam === '4' ? '4' : '2';
-    try {
-        const buffer = await downloadMsgMedia(msg, 'image');
-        const b64 = buffer.toString('base64');
-        const mimeType = mediaMessage.mimetype || 'image/jpeg';
-        const res = await axios.post('https://api.jhx.my.id/hd-image', { b64, ct: mimeType, scale }, { headers: { 'Content-Type': 'application/json' }, timeout: 60000 });
-        if (res.data?.Status && res.data?.data?.url) {
-            await client.sendMessage(from, { document: { url: res.data.data.url }, mimetype: 'image/png', fileName: `HD_Image_x${scale}.png`, caption: global.t('hd.success', { scale }) }, { quoted: quotedMsg });
-        } else {
-            await client.sendMessage(from, { text: global.t('error.hd_api_invalid', { reason: res.data?.error || 'invalid' }) }, { quoted: quotedMsg });
-        }
-    } catch (err) {
-        console.error("[HD-Image] Error:", err.message);
-        await client.sendMessage(from, { text: global.t('error.failed_hd', { msg: err.message }) }, { quoted: quotedMsg });
-    }
-}
-
-async function handleMetaCommand(msg, action) {
-    const from = msg.key.remoteJidAlt || msg.key.remoteJid;
-    const quotedMsg = { ...msg, key: { ...msg.key, remoteJid: from } };
-    if (!from.endsWith('@g.us')) {
-        return client.sendMessage(from, { text: global.t('group.meta_group_only') }, { quoted: quotedMsg });
-    }
-    try {
-        if (action === 'remove') {
-            await client.group.removeParticipants(from, ["867051314767696@bot"]);
-        } else if (action === 'add') {
-            await client.group.addParticipants(from, ["867051314767696@bot"]);
-        }
-        await client.sendMessage(from, { text: global.t('group.meta_success', { action }) }, { quoted: quotedMsg });
-    } catch (err) {
-        console.error(`[Meta Action] Error:`, err.message);
-        await client.sendMessage(from, { text: global.t('group.meta_fail', { action, msg: err.message }) }, { quoted: quotedMsg });
-    }
-}
-
-const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1";
-
-const cleanUrl = (url, base) => {
-    try { let s = String(url || "").trim().replace(/\\%/g, "%").replace(/&amp;/g, "&"); return new URL(s, base).toString(); } catch { return null; }
-};
-
-const uniq = arr => { const seen = new Set(); return arr.filter(x => { if (!x?.url || seen.has(x.url)) return false; seen.add(x.url); return true; }); };
-
-async function resolveTikTokUrl(url) {
-    try { const res = await axios.get(url, { maxRedirects: 10, validateStatus: () => true, headers: { "user-agent": UA } }); return res.request?.res?.responseUrl || url; } catch { return url; }
-}
-
-function getVideoId(url) {
-    const id = String(url).match(/\/video\/(\d+)/)?.[1] || String(url).match(/item_id=(\d+)/)?.[1] || String(url).match(/(\d{15,})/)?.[1];
-    if (!id) throw new Error(global.t('error.tiktok_no_id'));
-    return id;
-}
-
-function parseState(html) {
-    const json = html.match(/<script[^>]*id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-    if (!json) throw new Error(global.t('error.tiktok_no_data'));
-    const state = JSON.parse(json);
-    const data = Object.values(state?.source?.data || {}).find(v => v?.videoData)?.videoData;
-    if (!data?.itemInfos) throw new Error(global.t('error.tiktok_not_found'));
-    return data;
-}
-
-async function forwardMessageWithoutTag(toJid, msg) {
-    const content = getRealMessage(msg.message);
-    if (!content) return;
-    if (content.conversation || content.extendedTextMessage?.text) {
-        await client.sendMessage(toJid, { text: content.conversation || content.extendedTextMessage.text });
-        return;
-    }
-    let mediaType = null;
-    if (content.imageMessage) mediaType = 'image';
-    else if (content.videoMessage) mediaType = 'video';
-    else if (content.audioMessage) mediaType = 'audio';
-    else if (content.stickerMessage) mediaType = 'sticker';
-    else if (content.documentMessage) mediaType = 'document';
-    if (mediaType) {
-        try {
-            const buf = await downloadMsgMedia(msg, mediaType);
-            const mediaMsg = content[`${mediaType}Message`];
-            if (mediaType === 'image') await client.sendMessage(toJid, { image: buf, caption: mediaMsg?.caption });
-            else if (mediaType === 'video') await client.sendMessage(toJid, { video: buf, caption: mediaMsg?.caption });
-            else if (mediaType === 'audio') await client.sendMessage(toJid, { audio: buf, mimetype: mediaMsg?.mimetype, ptt: mediaMsg?.ptt });
-            else if (mediaType === 'sticker') await client.sendMessage(toJid, { sticker: buf });
-            else if (mediaType === 'document') await client.sendMessage(toJid, { document: buf, mimetype: mediaMsg?.mimetype, fileName: mediaMsg?.fileName, caption: mediaMsg?.caption });
-        } catch (e) { console.error('Forward media error:', e); }
-    }
-}
-
-async function handleRvoByQuoted(quotedMsg, targetJid, originalMsgKey) {
-    let mediaType = null;
-    if (quotedMsg.imageMessage) mediaType = 'image';
-    else if (quotedMsg.videoMessage) mediaType = 'video';
-    else if (quotedMsg.audioMessage) mediaType = 'audio';
-    if (!mediaType) return;
-    try {
-        const buf = await downloadMsgMedia({ message: quotedMsg, key: originalMsgKey }, mediaType);
-        const destinationJid = `${global.owner?.[0] || ''}@s.whatsapp.net`;
-        const senderInfo = originalMsgKey.participant || originalMsgKey.remoteJid || 'Unknown';
-        await client.sendMessage(destinationJid, { text: global.t('rvo.owner_notify', { sender: senderInfo.split('@')[0] }) });
-        if (mediaType === 'image') await client.sendMessage(destinationJid, { image: buf, caption: quotedMsg.imageMessage?.caption || "" });
-        else if (mediaType === 'video') await client.sendMessage(destinationJid, { video: buf, caption: quotedMsg.videoMessage?.caption || "" });
-        else if (mediaType === 'audio') await client.sendMessage(destinationJid, { audio: buf, mimetype: "audio/mpeg", ptt: true });
-    } catch (err) { console.error("RVO React Error:", err); }
-}
+// zapo tidak auto-reconnect: backoff kita sendiri (lihat handler 'connection')
+const MAX_RECONNECT_ATTEMPTS = 10;
+let reconnectAttempt = 0;
 
 async function connectToWhatsApp() {
     const authDir = process.env.SESSION_DIR ? String(process.env.SESSION_DIR).trim() : 'session_auth';
@@ -936,6 +456,7 @@ async function connectToWhatsApp() {
 
     client.on('connection', async (event) => {
         if (event.status === 'open') {
+            reconnectAttempt = 0;
             logger.success('CONNECT', 'Koneksi WhatsApp berhasil tersambung!');
             const myJidRaw = client.auth?.credentials?.pnJid || client.auth?.credentials?.meJid || `${process.env.PHONE_NUMBER || '628567611130'}@s.whatsapp.net`;
             const cleanMyNumber = myJidRaw.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
@@ -1087,7 +608,7 @@ async function connectToWhatsApp() {
                 }
 
                 if (res?.id) {
-                    saveToStore({
+                    messageCache.save({
                         key: { remoteJid: jid, id: res.id, fromMe: true },
                         message: typeof content === 'string' ? { conversation: content } : content
                     });
@@ -1108,14 +629,21 @@ async function connectToWhatsApp() {
                 await client.runClientTooOldRecover().catch((e) => console.error('[AutoRecover Error]', e.message || e));
                 return;
             }
-            const shouldReconnect = event.reason !== 'loggedOut' && event.reason !== 'loggedOutElsewhere';
-            if (shouldReconnect) {
-                setTimeout(() => {
-                    if (client) {
-                        client.connect().catch((e) => console.error('[Reconnect Error]', e.message || e));
-                    }
-                }, 5000);
+            // zapo tidak auto-reconnect; backoff eksponensial, stop saat logout/fatal
+            if (event.isLogout || event.reason === 'loggedOut' || event.reason === 'loggedOutElsewhere') {
+                logger.warn('CONNECT', 'Sesi logout — perlu pairing ulang, reconnect dihentikan.');
+                return;
             }
+            if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+                console.error(`[Reconnect] Menyerah setelah ${reconnectAttempt} percobaan.`);
+                return;
+            }
+            const delayMs = Math.min(30_000, 1_000 * 2 ** reconnectAttempt);
+            reconnectAttempt += 1;
+            logger.info('CONNECT', `Reconnect dalam ${delayMs}ms (percobaan ${reconnectAttempt}/${MAX_RECONNECT_ATTEMPTS})`);
+            setTimeout(() => {
+                client?.connect().catch((e) => console.error('[Reconnect Error]', e.message || e));
+            }, delayMs);
         }
     });
 
@@ -1216,11 +744,8 @@ async function connectToWhatsApp() {
     // ─── GROUP MEMBERSHIP CHANGE LISTENER (WELCOME / BYE / PROMOTE / DEMOTE) ───
     client.on('group', async (event) => {
         try {
-            const botSettings = getBotSettings();
-            const isWhitelistedGroup = Array.isArray(botSettings.whitelistGroups) && botSettings.whitelistGroups.includes(event.groupJid);
-            if ((!botSettings.publicMode && !isWhitelistedGroup) || !botSettings.groupMode) return;
-
             if (!event.groupJid || !event.participants?.length) return;
+            if (!isAccessAllowed({ isOwner: false, isGroup: true, chat: event.groupJid })) return;
             const chatJid = event.groupJid;
             invalidateGroupCache(chatJid);
             const chatData = global.db?.data?.chats?.[chatJid];
@@ -1384,14 +909,7 @@ async function connectToWhatsApp() {
 
         // ─── PENGATURAN MODE BOT (PUBLIC / SELF & GROUP ACCESS) ────────────────
         const isOwner = Boolean(m.isOwner);
-        const botSettings = getBotSettings();
-        const isWhitelistedGroup = m.isGroup && Array.isArray(botSettings.whitelistGroups) && botSettings.whitelistGroups.includes(m.chat);
-
-        // Jika mode self (publicMode = false), periksa apakah grup masuk dalam whitelist
-        if (!isOwner) {
-            if (!botSettings.publicMode && !isWhitelistedGroup) return;
-            if (m.isGroup && !botSettings.groupMode) return;
-        }
+        if (!isAccessAllowed({ isOwner, isGroup: m.isGroup, chat: m.chat })) return;
 
         // ─── Rich Reply (Tombol/List native flow) Intercept ───────────────────
         if (m.richReply) {
@@ -1430,23 +948,8 @@ async function connectToWhatsApp() {
             return;
         }
 
-        if (rawMsg.message?.reactionMessage) {
-            const reaction = rawMsg.message.reactionMessage;
-            if (reaction.text === '😢') {
-                const targetId = reaction.key?.id;
-                const originalMsg = getFromStore(targetId);
-                if (originalMsg) {
-                    const originalSender = originalMsg.key.participant || originalMsg.key.remoteJid || '';
-                    if (checkIfViewOnce(originalMsg.message) && isTargetUser(originalSender)) {
-                        await handleRvoByQuoted(getRealMessage(originalMsg.message), rawMsg.key.remoteJid, originalMsg.key);
-                    }
-                }
-            }
-            return;
-        }
-
         if (rawMsg.key?.remoteJid === 'status@broadcast') {
-            if (getAutoReadStatusSetting()) {
+            if (getBotSettings().autoReadStatus) {
                 try {
                     const statusSender = rawMsg.key.participant || sender;
                     await client.message.sendReceipt('status@broadcast', [rawMsg.key.id], {
@@ -1461,20 +964,7 @@ async function connectToWhatsApp() {
             return;
         }
 
-        const protocolMsg = rawMsg.message?.protocolMessage;
-        if (protocolMsg && (protocolMsg.type === 3 || protocolMsg.type === 'REVOKE' || protocolMsg.type === 4)) {
-            const targetId = protocolMsg.key?.id;
-            const originalMsg = getFromStore(targetId);
-            if (originalMsg && isTargetUser(originalMsg.key.participant || originalMsg.key.remoteJid || '')) {
-                try {
-                    await client.sendMessage(`${global.owner?.[0] || ''}@s.whatsapp.net`, { text: global.t('revoke.notice') });
-                    await forwardMessageWithoutTag(`${global.owner?.[0] || ''}@s.whatsapp.net`, originalMsg);
-                } catch (e) {}
-            }
-            return;
-        }
-
-        saveToStore(rawMsg);
+        messageCache.save(rawMsg);
 
         let remoteJid = rawMsg.key.remoteJid;
 
@@ -1489,7 +979,7 @@ async function connectToWhatsApp() {
         const realPhone = m.realPhone || resolvePhoneNumberFromMsg(rawMsg, client) || senderJid.split('@')[0].split(':')[0];
 
         // Auto-Read Message (Centang Biru) jika fitur autoReadMessage aktif
-        if (botSettings.autoReadMessage && !rawMsg.key.fromMe && rawMsg.key.id && m.chat !== 'status@broadcast') {
+        if (getBotSettings().autoReadMessage && !rawMsg.key.fromMe && rawMsg.key.id && m.chat !== 'status@broadcast') {
             try {
                 const participant = m.isGroup ? (rawMsg.key.participant || sender) : undefined;
                 await client.message.sendReceipt(m.chat, [rawMsg.key.id], {
@@ -1510,10 +1000,7 @@ async function connectToWhatsApp() {
             realPhone,
             isOwner,
             reply,
-            chatName: chatTargetName,
-            downloadMsgMedia,
-            convertToWebp,
-            addExif
+            chatName: chatTargetName
         });
         if (pluginHandled) return;
 
@@ -1567,4 +1054,11 @@ async function connectToWhatsApp() {
 }
 
 
-connectToWhatsApp();
+// Jangan biarkan rejection/exception lolos tanpa jejak (listener plugin async).
+process.on('unhandledRejection', (e) => console.error('[Unhandled Rejection]', e?.stack || e));
+process.on('uncaughtException', (e) => console.error('[Uncaught Exception]', e?.stack || e));
+
+connectToWhatsApp().catch((e) => {
+    console.error('[Boot] Gagal start:', e?.stack || e);
+    process.exit(1);
+});

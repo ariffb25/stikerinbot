@@ -35,7 +35,6 @@ database.json
 
 # Temporary & Runtime files
 tmp/*
-!tmp/file
 !tmp/.gitkeep
 ._tmp_*
 ._*

@@ -14,33 +14,18 @@ export default {
   'error.no_sticker':       '⚠️ Reply to a sticker with caption *.toimg* or *.tovideo*',
   'error.no_viewonce':      '⚠️ Reply to a View-Once message with caption *.rvo*',
   'error.viewonce_media_not_found': '⚠️ View-once media not found in the replied message.',
-  'error.failed_sticker':   '❌ Failed to create sticker',
-  'error.failed_convert':   'Failed to convert sticker: {msg}',
-  'error.failed_viewonce':  'Failed to open view-once: {msg}',
-  'error.failed_qc':        'Failed to create quote sticker: {msg}',
-  'error.failed_hd':        '❌ Failed to process HD image: {msg}',
-  'error.hd_api_invalid':   '❌ Failed to upscale image: {reason}',
 
   // ── Sticker / Maker ────────────────────────────────────────
-  'sticker.converting':     '⏳ Sticker is being processed...',
   'sticker.audio_processing': 'Audio for this sticker is being processed.',
   'toimg.success_image':    '✨ Successfully converted to image!',
   'toimg.success_video':    '✨ Successfully converted to video!',
-  'hd.success':             '✨ HD Upscale x{scale} complete!',
 
   // ── QC ─────────────────────────────────────────────────────
-  'qc.no_input':            '⚠️ Enter text or reply to a message/image with caption *.qc*',
 
   // ── RVO ────────────────────────────────────────────────────
   'rvo.unlocked_label':     '🔓 *[View-Once Unlocked]*',
-  'rvo.owner_notify':       '📸 *View-Once message (React 😢) from {sender}*',
 
   // ── Ping ───────────────────────────────────────────────────
-  'ping.pong':              '🚀 *PONG!*',
-  'ping.latency':           '⚡ *Latency:* {ms} ms',
-  'ping.uptime':            '⏱️ *Uptime:* {d}d {h}h {m}m {s}s',
-  'ping.runtime':           '💻 *Runtime:* {runtime}',
-  'ping.ram':               '💾 *Bot RAM:* {used} MB / {total} GB',
   'ping.message':           '🚀 *PONG!*\n\n⚡ *Latency:* {latency} ms\n⏱️ *Uptime:* {d}d {h}h {m}m {s}s\n💻 *Runtime:* {runtime}\n💾 *Bot RAM:* {used} MB / {total} GB\n🗄️ *Database:* {type}',
 
   // ── Menu ───────────────────────────────────────────────────
@@ -86,44 +71,6 @@ export default {
   'afk.returned':           '👋 *@{num}* back & no longer *AFK*{reason_suffix}\n⏳ *AFK Duration:* {duration}',
   'afk.returned_reason_suffix': ' after *{reason}*',
   'afk.dont_tag':           '🤫 Don\'t tag *@{num}*!\n\nThey are *AFK*:\n💬 *Reason:* {reason}\n⏳ *Away for:* {duration}',
-  'ping.database':          '🗄️ *Database:* {type}',
-
-  // ── Claim ──────────────────────────────────────────────────
-  'claim.cooldown':         '⏳ You have already claimed today!\nPlease wait *{remaining}* before your next claim.',
-  'claim.success':          '🎁 *DAILY CLAIM SUCCESS!*\n\n• Bonus     : *+{exp} EXP*\n• Current Level: *{level}*\n• Total EXP    : *{total} EXP*',
-  'claim.levelup':          '\n🆙 *LEVEL UP!* Congratulations, you reached *Level {level}*!',
-  'claim.footer':           '\n\n_Come back tomorrow for your next daily bonus!_',
-
-  // ── Profile ────────────────────────────────────────────────
-  'profile.header':         '📊 *USER PROFILE*',
-  'profile.name':           '• Name  : *{name}*',
-  'profile.role_owner':     '👑 Owner',
-  'profile.role_user':      'User',
-  'profile.role':           '• Role  : *{role}*',
-  'profile.level':          '• Level : *{level}*',
-  'profile.exp':            '• EXP   : *{exp} / {next}* ({pct}%)',
-  'profile.footer':         '_Earn EXP by actively using bot commands!_',
-  'profile.banned_perm':    'Permanent',
-  'profile.banned_duration': '{d} days {h} hours',
-  'profile.banned_hours':   '{h} hours',
-  'profile.banned':         '\n• Banned: *Yes ({duration})*',
-
-  // ── Leaderboard ────────────────────────────────────────────
-  'lb.header':              '🏆 *TOP 10 LEVEL & EXP LEADERBOARD* 🏆',
-  'lb.empty':               '🏆 *LEVEL LEADERBOARD*\n\nNo user data yet.',
-  'lb.row':                 '➥ Level: *{level}* | EXP: *{exp}*',
-  'lb.footer':              '_Use the bot actively to earn EXP & level up!_',
-  'lb.anon':                'User #{n}',
-
-  // ── Menu ───────────────────────────────────────────────────
-  'menu.header':            '📖 *MENU CATEGORIES*',
-  'menu.cat_header':        '📖 *CATEGORY MENU: {cat}*',
-  'menu.all_header':        '📖 *ALL BOT COMMANDS*',
-  'menu.cat_footer':        '_Type *.menu* to see all categories._',
-  'menu.all_footer':        '_Type a command with a dot prefix (e.g. *.ping*)_',
-  'menu.summary_footer':    '_Type *.menu [category]* or tap a button below._',
-  'menu.show_all':          '• *.menu all* (Show all)',
-  'menu.cat_entry':         '• *.menu {cat}* ({n} features)',
 
   // ── Anti-link ──────────────────────────────────────────────
   'antilink.status_header': '🔗 *GROUP ANTI-LINK*',
@@ -146,25 +93,18 @@ export default {
   'member.add_recently_left': '⚠️ *+{n}* just left this group and cannot be added back immediately. Please invite via group link.',
   'member.add_blocked':     '⚠️ Cannot add *+{n}*. User has blocked the bot or privacy settings restrict invitations.',
   'member.add_invalid_number': '⚠️ Number *+{n}* is invalid or not registered on WhatsApp.',
-  'member.add_fail':        'Failed to add +{n} (WhatsApp status code: {code})',
   'member.kick_no_target':  '⚠️ Tag/reply the member to kick.\nExample: *.kick @user*',
   'member.kick_is_admin':   '⛔ Cannot kick a fellow group Admin.',
   'member.kick_success':    '✅ *+{n}* has been removed from the group.',
-  'member.kick_fail':       'Failed to kick +{n} (WhatsApp status: {code})',
   'member.promote_no_target': '⚠️ Tag/reply the member to promote to Admin.',
   'member.promote_already': 'ℹ️ They are already a group Admin.',
   'member.promote_success': '👑 *+{n}* is now a group Admin.',
-  'member.promote_fail':    'Failed to promote +{n} (WhatsApp status: {code})',
   'member.demote_no_target': '⚠️ Tag/reply the admin to demote.',
   'member.demote_not_admin': 'ℹ️ They are not a group Admin.',
   'member.demote_success':  '⬇️ *+{n}* is no longer a group Admin.',
-  'member.demote_fail':     'Failed to demote +{n} (WhatsApp status: {code})',
   'member.invite_dm':       '👋 Hello!\nYou have been invited by an Admin to join the group *{group}*:\n🔗 {link}',
 
   // ── Group: misc ────────────────────────────────────────────
-  'group.meta_success':     '💻 *Meta Action ({action}) Result:* Success',
-  'group.meta_fail':        '❌ Failed to process action {action}: {msg}',
-  'group.meta_group_only':  '❌ This command can only be used in a group!',
 
   // ── Group: Anti-link warning ───────────────────────────────
   'antilink.warn':          '⚠️ *ANTI-LINK ACTIVE!*\n\nSorry @{num}, links are not allowed in this group. Your message been automatically deleted.',
@@ -248,11 +188,9 @@ export default {
   'setdemote.saved':        '✅ *Demote message saved!*\n\nThe admin demotion notification for this group been updated.',
 
   // ── HD Image ───────────────────────────────────────────────
-  'hd.no_image':            'Reply to or send an image with caption *.hd*',
 
   // ── Owner / generic ────────────────────────────────────────
   'owner.only':             '⛔ This command is for the bot Owner only!',
-  'owner.only_main':        '⛔ This command is for the main Owner only!',
 
   // ── Q ──────────────────────────────────────────────────────
   'q.no_reply':             '⚠️ Reply to a message that is quoting another message with *.q*',
@@ -260,6 +198,7 @@ export default {
   // ── Downloader ─────────────────────────────────────────────
   'downloader.cobalt_no_link': '⚠️ Send a link to download.\n\n*Example:*\n• *{prefix}{cmd} https://youtu.be/xxxx*\n• *{prefix}{cmd} audio https://youtu.be/xxxx*',
   'downloader.cobalt_local':   '⚠️ This cobalt instance uses *local processing* — not yet supported.',
+  'downloader.cobalt_all_failed': '⚠️ All Cobalt providers failed.',
   'downloader.spotify_no_input': '⚠️ Enter a song title or Spotify link!\n\n*Example:*\n• *{prefix}{cmd} Faded Alan Walker*\n• *{prefix}{cmd} https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3*',
   'downloader.spotify_caption': '🎵 *SPOTIFY DOWNLOADER*\n\n• *Title:* {title}\n• *Artist:* {artist}\n• *Duration:* {duration}\n{album}{date}• *Link:* {link}\n\n_Sending audio..._',
 
@@ -455,17 +394,18 @@ export default {
   'toggle.leave':            '👋 Leave message *{status}*.',
   'toggle.detect':           '🔔 Promote/demote notification *{status}*.',
   'toggle.antilink':         '🔗 Group anti-link *{status}*.',
+  'toggle.nsfw':             '🔞 Group NSFW content *{status}*.',
+
+  // ── Time units ─────────────────────────────────────────────
+  'time.hour':               '{n} hour(s)',
+  'time.minute':             '{n} minute(s)',
+  'time.second':             '{n} second(s)',
   'toggle.autoread_status_on':  '✅ *Auto-Read Status/Story ACTIVE!*\nThe bot will automatically read every incoming WhatsApp status.',
   'toggle.autoread_status_off': '❌ *Auto-Read Status/Story INACTIVE!*',
   'toggle.unknown_owner':    '⚠️ *UNKNOWN SETTING*\n\n*Available Options (Owner only):*\n• *.on group* / *.off group* (Group Response Mode)\n• *.on bot* / *.off bot* (Public / Self Mode)\n• *.on status* / *.off status* (Auto-Read Story)\n• *.on autoread* / *.off autoread* (Auto-Read Messages)\n• *.on anticall* / *.off anticall* (Anti-Call)',
   'toggle.unknown_user':     '⚠️ *UNKNOWN SETTING*\n\nBot settings can only be changed by the Owner.',
 
   // ── Connection / Auth ──────────────────────────────────────
-  'connect.pairing_code':   'BOT PAIRING CODE: [  {code}  ]',
-  'connect.success':        'WhatsApp connection established!',
-  'connect.paired':         'Successfully connected to account! JID: {jid}',
-  'connect.disconnected':   'Connection lost: {reason}',
-  'connect.too_old':        'Detected client_too_old, running auto-recover...',
 
   // ── Werewolf ─────────────────────────────────────────────
   'ww.group_only':            '🐺 Werewolf can only be played in a *group*.',
@@ -520,7 +460,6 @@ export default {
   'anticall.warn':            '⚠️ *ANTI-CALL ACTIVE!*\n\nSorry, the bot does not accept voice or video calls.\n{tambah}\n\nAfter the ban period ends, your account will be automatically unbanned by the system.',
   'anticall.extra_repeat':    '⚠️ You called again while the ban is still active! *+30 Days* have been added to your ban (Total left: *{total} Days* until *{date}*).',
   'anticall.extra_first':     'Your account has been automatically banned for *30 Days* (until *{date}*).',
-  'revoke.notice':            '⚠️ *Message Revoked*',
 
   // ── Werewolf: UI ─────────────────────────────────────────
   'ww.help':          '🐺 ✦ ━━ *WEREWOLF* ━━ ✦ 🐺\n\n*.ww start* — open a new lobby (you become host)\n*.ww join* — join the lobby\n*.ww leave* — leave the lobby\n*.ww players* — list players\n*.ww begin* — (host) start the game\n*.ww stop* — (host) disband the game\n*.ww roles* — explanation of all roles & teams\n*.ww myrole* — resend your role via DM\n\nMinimum {min} players, maximum {max}.\nNight actions via *buttons in the bot DM*, daytime trial via *buttons in the group*.',
@@ -728,13 +667,8 @@ export default {
   'downloader.cobalt_caption': '✅ *{name}*',
   // ── Media stream / TikTok errors ─────────────────────────
   'error.media_stream_empty': 'Media stream is empty (0 bytes from provider).',
-  'error.tiktok_no_id': 'TikTok video ID not found.',
-  'error.tiktok_no_data': 'TikTok data not found.',
-  'error.tiktok_not_found': 'TikTok video not found.',
-  'error.media_not_found': 'No {type} message found.',
   // ── Database adapter config ──────────────────────────────
-  'database.err_mongodb_uri': 'MONGODB_URI is not configured in the environment!',
-  'database.err_supabase_env': 'SUPABASE_URL or SUPABASE_KEY is not configured in the environment!',
+  'database.err_unsupported': 'DB_DRIVER={driver} is not supported yet. Use sqlite.',
 
   // ── Lang command ─────────────────────────────────────────
   'lang.current':        '🌐 Your current language: *{lang}*',
@@ -743,4 +677,11 @@ export default {
   'lang.global_changed': '✅ Bot global language changed to *{lang}* by owner.',
   'lang.list':           '🌐 *Available locales:*\n{list}\n\nUsage: *.lang [code]*',
   'lang.reset':          '✅ Your personal language has been reset to global default.',
+
+  // ── API client ─────────────────────────────────────────────
+  'api.err_timeout':     'Service [{api}] timed out. The server is busy.',
+  'api.err_auth':        'API key [{api}] is invalid or the quota is exhausted.',
+  'api.err_not_found':   'Endpoint or data not found on [{api}].',
+  'api.err_server':      'Provider server [{api}] is temporarily unavailable.',
+  'api.err_request':     'Request to [{api}] failed.',
 };
