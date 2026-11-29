@@ -48,11 +48,9 @@ const handler = async (m, { reply, args, isOwner, tu }) => {
     // Preload locale ke cache agar tu() bisa langsung pakai
     await global.preloadLocale?.(sub);
 
-    if (!global.db?.data?.users?.[m.sender]) {
-        if (!global.db?.data?.users) global.db.data.users = {};
-        global.db.data.users[m.sender] = {};
-    }
-    global.db.data.users[m.sender].lang = sub;
+    if (!global.db?.data?.users) global.db.data.users = {};
+    const u = global.db.data.users[m.sender] ||= {};
+    u.lang = sub;
     global.db?.scheduleSave?.();
 
     return reply(tu('lang.changed', { lang: sub }));
