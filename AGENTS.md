@@ -100,22 +100,48 @@ Namespace: `error.*`, `owner.*`, `group.*`, `groupinfo.*`, `member.*`, `approval
 2. Key wajib ada di `id.js` DAN `en.js` dengan placeholder identik.
 3. Verifikasi: `bun run i18n:check`.
 
-### Yang TIDAK perlu i18n
-- `console.log/error/warn`, komentar, nama file, JID, mime type, URL, vcard.
-- Emoji reaksi murni (`'❌'`, `'✅'`), format teknis (`'imageMessage'`, `'@g.us'`, `'id-ID'`, `'Asia/Jakarta'`).
-- Passthrough konten user: `content.text`, `messageText`, `bcText`, `q.text`, `result`.
-- `handler.desc` / `handler.help` — metadata menu internal, bukan pesan runtime.
+### Cakupan wajib i18n
+
+Semua string yang berpotensi diterima oleh **manusia mana pun** lewat WhatsApp:
+
+| Kategori | Contoh | Wajib i18n? |
+|---|---|---|
+| Balasan command ke user | `reply(...)`, `text:`, `caption:` | ✅ Ya |
+| Pesan event grup (welcome, leave, promote, demote) | template default & custom | ✅ Ya |
+| Narasi game / tombol interaktif | Werewolf, button label | ✅ Ya |
+| Label statistik owner (`.srv`, `.ping`) | header, row label | ✅ Ya |
+| `throw new Error('...')` — masuk owner DM via `error.report_error` | pesan error Indonesia | ✅ Ya |
+| Level up, QR jadibot, notif unban | pesan sistem otomatis | ✅ Ya |
+| `console.log/warn/error` | log terminal developer | ❌ Tidak |
+| `handler.desc` / `handler.help` | tidak dicetak ke chat | ❌ Tidak |
+| JID, mime type, URL, vcard, emoji reaksi murni | teknis/passthrough | ❌ Tidak |
+| Passthrough konten user | `content.text`, `q.text`, `result` | ❌ Tidak |
+
+**Aturan `throw new Error()`:** selalu pakai `global.t()` di dalam argumen — pesan ini berpotensi dikirim ke owner DM oleh `lib/error_handler.js` lewat `error.report_error`. File yang perlu `global.t` sebelum `throw` tapi tidak di-import-chain `config.js` wajib tambah `import './config.js';` di atas.
 
 ### Guard otomatis (wajib lulus sebelum merge)
 ```bash
 bun run i18n:check   # scripts/check-i18n.js
 ```
-Memeriksa: hardcoded `reply()`/`text:`/`caption:`/`sendButtons()` title, literal di `const`/`let`/`var` yang lalu dikirim ke user, paritas key id/en, placeholder mismatch, dan `global.t('key')` yang tidak ada di locale. Exit 1 bila ada pelanggaran. Suppress satu baris dengan komentar `// i18n-ignore` hanya untuk kasus yang benar-benar passthrough.
+Menangkap 5 kelas pelanggaran:
+1. Hardcoded `reply()` / `text:` / `caption:` literal
+2. `sendButtons()` title literal
+3. `const NAME = '<literal>'` yang dikirim ke user (termasuk prefix/suffix template)
+4. `throw new Error('<kata Indonesia>')` — bocor ke owner DM
+5. Paritas key id↔en, placeholder mismatch, `global.t('key')` yang tidak ada di locale
+
+Exit 1 bila ada pelanggaran. Suppress satu baris dengan `// i18n-ignore` **hanya** untuk passthrough murni.
 
 Audit manual tambahan (semua literal berkalimat di luar `global.t`): `bun scripts/audit-literal.js`.
 
+### Hot-reload locale saat development
+Edit file di `locales/` → watcher otomatis (`startPluginWatcher` di `index.js`) mendeteksi perubahan, reload locale aktif (cache-bust via `?v=N`), lalu reload semua plugin sehingga nilai module-scope beku juga terupdate. Tidak perlu restart proses.
+
+### Key yang sudah ada (pakai dulu, jangan duplikasi)
+Namespace: `error.*`, `owner.*`, `group.*`, `groupinfo.*`, `member.*`, `member.err_*`, `approval.*`, `antilink.*`, `hidetag.*`, `setwelcome.*`, `setleave.*`, `setpromote.*`, `setdemote.*`, `claim.*`, `profile.*`, `lb.*`, `menu.*`, `ping.*`, `afk.*`, `qc.*`, `rvo.*`, `hd.*`, `toimg.*`, `sticker.*`, `q.*`, `downloader.*`, `waifu.*`, `jadibot.*`, `ban.*`, `unban.*`, `bcg.*`, `blbcg.*`, `botmode.*`, `toggle.*`, `mutebot.*`, `setbio.*`, `setname.*`, `setpp.*`, `getprofile.*`, `join.*`, `multisend.*`, `upsw.*`, `eval.*`, `exec.*`, `srv.*`, `ww.*`, `anticall.*`, `revoke.*`, `guard.*`, `levelup.*`, `spotify.err_*`, `sticker_audio.err_*`, `database.*`, `common.*`.
+
 ### Catatan `setLang` runtime
-Nilai `global.t()` yang dievaluasi di **module scope** (contoh `TEAM`/`ROLE_INFO` di `lib/werewolf.js`) ter-freeze pada bahasa saat modul di-import. `setLang('en')` setelah boot tidak mengubahnya. Untuk nilai yang harus ikut bahasa aktif saat runtime, ubah jadi getter/fungsi, jangan konstanta module-scope. Bahasa boot via `BOT_LANG` aman karena locale dimuat sebelum modul lain (`await localeReady` di `lib/config.js`).
+Nilai `global.t()` yang dievaluasi di **module scope** (contoh `TEAM`/`ROLE_INFO` di `lib/werewolf.js`) ter-freeze pada bahasa saat modul di-import. Hot-reload watcher (edit `locales/`) menangani ini dengan reload plugin setelah reload locale — sehingga nilai module-scope ikut refresh. Bahasa boot via `BOT_LANG` aman karena locale dimuat sebelum modul lain (`await localeReady` di `lib/config.js`).
 
 ## Memory Efficiency & Anti-Leak Guidelines (Bun Runtime)
 - **Bounded In-Memory Caches:**
