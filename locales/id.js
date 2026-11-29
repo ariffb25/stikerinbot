@@ -705,4 +705,36 @@ export default {
   'levelup.message':           '🆙 *LEVEL UP!* 🆙\n\nSelamat *@{num}*, kamu naik ke *Level {level}*!\n⚡ Total EXP: *{exp} EXP*',
   'jadibot.qr_caption':        '📱 *QR SCAN JADIBOT*\n\nSilakan scan QR di atas melalui WhatsApp > Perangkat Tertaut.\n_QR berlaku selama 30 detik._',
   'hidetag.everyone_header':   '📢 *@everyone*',
+  // ── Spotify errors ───────────────────────────────────────
+  'spotify.err_empty_query': 'Query pencarian tidak boleh kosong.',
+  'spotify.err_empty_url': 'URL Spotify tidak boleh kosong.',
+  'spotify.err_track_not_found': 'Track Spotify tidak ditemukan.',
+  'spotify.err_no_video_id': 'Video ID tidak ditemukan.',
+  'spotify.err_no_download_url': 'URL download tidak ditemukan.',
+  'spotify.err_empty_input': 'Masukkan judul lagu atau link Spotify.',
+  'spotify.err_song_not_found': 'Lagu "{q}" tidak ditemukan di Spotify.',
+  'spotify.err_invalid_url': 'URL Spotify tidak valid pada hasil pencarian.',
+  // ── Sticker audio errors ─────────────────────────────────
+  'sticker_audio.err_opus_fail': 'Konversi audio ke Opus gagal.',
+  'sticker_audio.err_audio_download': 'Audio tidak berhasil diunduh.',
+  'sticker_audio.err_media_download': 'Media gambar/video tidak berhasil diunduh.',
+  // ── Member action errors ─────────────────────────────────
+  'member.err_add_failed': 'Gagal menambahkan +{n} (WhatsApp status code: {code})',
+  'member.err_kick_failed': 'Gagal mengeluarkan +{n} (WhatsApp status: {code})',
+  'member.err_promote_failed': 'Gagal menaikkan +{n} (WhatsApp status: {code})',
+  'member.err_demote_failed': 'Gagal menurunkan +{n} (WhatsApp status: {code})',
+  // ── Cobalt errors ────────────────────────────────────────
+  'downloader.cobalt_api_error': 'Cobalt: {code}{svc}',
+  'downloader.cobalt_no_url': 'Cobalt tidak mengembalikan URL file.',
+  'downloader.cobalt_no_media': 'Tidak ada media pada link ini.',
+  'downloader.cobalt_caption': '✅ *{name}*',
+  // ── Media stream / TikTok errors ─────────────────────────
+  'error.media_stream_empty': 'Media stream kosong (0 bytes dari server provider).',
+  'error.tiktok_no_id': 'ID video TikTok tidak ditemukan.',
+  'error.tiktok_no_data': 'Data TikTok tidak ditemukan.',
+  'error.tiktok_not_found': 'Video TikTok tidak ditemukan.',
+  'error.media_not_found': 'Tidak ada pesan {type} yang ditemukan.',
+  // ── Database adapter config ──────────────────────────────
+  'database.err_mongodb_uri': 'MONGODB_URI belum dikonfigurasi di environment!',
+  'database.err_supabase_env': 'SUPABASE_URL atau SUPABASE_KEY belum dikonfigurasi di environment!',
 };

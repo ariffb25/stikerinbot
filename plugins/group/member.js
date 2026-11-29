@@ -94,7 +94,7 @@ const handler = async (m, { client, args, command, reply }) => {
                     return reply(global.t('member.add_invalid_number', { n }));
                 }
 
-                throw new Error(`Gagal menambahkan +${n} (WhatsApp status code: ${statusCode})`);
+                throw new Error(global.t('member.err_add_failed', { n, code: statusCode }));
             }
 
             case 'kick':
@@ -106,7 +106,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.removeParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(`Gagal mengeluarkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
+                    throw new Error(global.t('member.err_kick_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
                 return reply(global.t('member.kick_success', { n: targetNum }));
@@ -121,7 +121,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.promoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(`Gagal menaikkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
+                    throw new Error(global.t('member.err_promote_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
                 return reply(global.t('member.promote_success', { n: targetNum }));
@@ -136,7 +136,7 @@ const handler = async (m, { client, args, command, reply }) => {
                 const res = await client.group.demoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(`Gagal menurunkan +${targetNum} (WhatsApp status: ${result.code || result.status})`);
+                    throw new Error(global.t('member.err_demote_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
                 return reply(global.t('member.demote_success', { n: targetNum }));

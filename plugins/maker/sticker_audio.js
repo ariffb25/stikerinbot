@@ -148,7 +148,7 @@ function purgeExpiredSessions(now = Date.now()) {
 async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimated = false) {
   patchProtoInstance(proto);
   const opusBuffer = await convertToVoiceNote(audioBuffer);
-  if (!opusBuffer?.length) throw new Error('Konversi audio ke Opus gagal.');
+  if (!opusBuffer?.length) throw new Error(global.t('sticker_audio.err_opus_fail'));
 
   const [stickerUpload, audioUpload] = await Promise.all([
     client.message.upload(stickerBuffer, {
@@ -207,7 +207,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
     session.processing = true;
     try {
       const audioBytes = await source.download?.();
-      if (!audioBytes?.length) throw new Error('Audio tidak berhasil diunduh.');
+      if (!audioBytes?.length) throw new Error(global.t('sticker_audio.err_audio_download'));
       await sendAudioSticker(
         client,
         m,
@@ -224,7 +224,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   }
 
   const media = await source.download?.();
-  if (!media?.length) throw new Error('Media gambar/video tidak berhasil diunduh.');
+  if (!media?.length) throw new Error(global.t('sticker_audio.err_media_download'));
 
   const isVideo = /video/.test(mime) || source.mtype === 'videoMessage';
   const isSticker = /webp/.test(mime) || source.mtype === 'stickerMessage';
@@ -291,7 +291,7 @@ const handler = async (m, extra) => {
   }
   try {
     const audioBuffer = await source.download?.();
-    if (!audioBuffer?.length) throw new Error('Audio tidak berhasil diunduh.');
+    if (!audioBuffer?.length) throw new Error(global.t('sticker_audio.err_audio_download'));
     await sendAudioSticker(
       client,
       m,

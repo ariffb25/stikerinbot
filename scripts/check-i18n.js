@@ -25,6 +25,8 @@ const SCAN_FILES = ['index.js'];
 const WORDY = /[A-Za-z]{3,}/;
 // Abaikan literal teknis / passthrough.
 const TECHNICAL = /^(image|video|audio|sticker|document|text|reaction|revoke|mention|string|object|application|text\/|image\/|video\/|audio\/|@g\.us|@s\.whatsapp\.net|id-ID|Asia\/Jakarta|sqlite|auto)$/i;
+// Kata Indonesia — dipakai untuk membedakan pesan dari string teknis berbahasa Inggris.
+const ID_WORD = /\b(yang|untuk|tidak|sudah|belum|bisa|dengan|dari|akan|harus|silakan|ketik|masukkan|gagal|berhasil|sekarang|hanya|pesan|grup|pengguna|balas|kirim|terlebih|dahulu|diminta|selamat|kamu|naik|turun|hai|halo|semoga|betah|patuhi|aturan|deskripsi|tinggal|harimu|menyenangkan|diangkat|jabatan|diturunkan|selesai|terjadi|tanpa|alasan|berlaku|detik|kosong|ditemukan|diunduh|mengembalikan|mengunduh|unduh|lagu|judul|kode|kunci|di-ban|terputus|ditolak|menerima|mengalami|dipaksa)\b/i;
 
 const errors = [];
 const warn = [];
@@ -95,9 +97,19 @@ function checkHardcoded(file, src) {
         warn.push(`${rel(file)}:${lineNo} sendButtons title literal: ${body.slice(0, 60)}`);
     }
 
+    // throw new Error(<literal>) — err.message ikut terkirim ke DM owner via error.report_error
+    for (const m of src.matchAll(/\bthrow\s+new\s+Error\s*\(\s*(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g)) {
+        const lineNo = src.slice(0, m.index).split('\n').length;
+        const line = lines[lineNo - 1] || '';
+        if (line.includes('i18n-ignore')) continue;
+        const body = m[2];
+        if (!ID_WORD.test(body)) continue;
+        if (TECHNICAL.test(body.trim())) continue;
+        errors.push(`${rel(file)}:${lineNo} hardcoded throw Error(): ${body.slice(0, 70).replace(/\n/g, '\\n')}`);
+    }
+
     // const NAME = '<literal Indonesia>' lalu dikirim via reply(NAME) / text: NAME
     // (lubang: string bertemplat di variabel lolos dari pengecekan inline di atas)
-    const ID_WORD = /\b(yang|untuk|tidak|sudah|belum|bisa|dengan|dari|akan|harus|silakan|ketik|masukkan|gagal|berhasil|sekarang|hanya|pesan|grup|pengguna|balas|kirim|terlebih|dahulu|diminta|selamat|kamu|naik|turun|hai|halo|semoga|betah|patuhi|aturan|deskripsi|tinggal|harimu|menyenangkan|diangkat|jabatan|diturunkan|selesai|terjadi|tanpa|alasan|berlaku|detik)\b/i;
     for (const m of src.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*[\s\S]{0,140}?(['"`])((?:\\.|(?!\2)[\s\S])*)\2/g)) {
         const name = m[1], body = m[3];
         // buang interpolasi ${...}; sisa teks hardcoded (prefix/suffix) yang dikirim ke user

@@ -579,7 +579,7 @@ async function downloadMsgMedia(msg, type) {
         media = (type && target?.[`${type}Message`]) || target?.imageMessage || target?.videoMessage || target?.audioMessage || target?.stickerMessage || target?.documentMessage;
     }
 
-    if (!media) throw new Error(`No ${type || 'media'} message found`);
+    if (!media) throw new Error(global.t('error.media_not_found', { type: type || 'media' }));
 
     if (client?.message?.downloadBytes) {
         try {
@@ -783,7 +783,7 @@ async function handleHdImageCommand(msg, scaleParam) {
         const mimeType = mediaMessage.mimetype || 'image/jpeg';
         const res = await axios.post('https://api.jhx.my.id/hd-image', { b64, ct: mimeType, scale }, { headers: { 'Content-Type': 'application/json' }, timeout: 60000 });
         if (res.data?.Status && res.data?.data?.url) {
-            await client.sendMessage(from, { document: { url: res.data.data.url }, mimetype: 'image/png', fileName: `HD_Image_x${scale}.png`, caption: `✨ Hasil Upscale HD x${scale} selesai!` }, { quoted: quotedMsg });
+            await client.sendMessage(from, { document: { url: res.data.data.url }, mimetype: 'image/png', fileName: `HD_Image_x${scale}.png`, caption: global.t('hd.success', { scale }) }, { quoted: quotedMsg });
         } else {
             await client.sendMessage(from, { text: global.t('error.hd_api_invalid', { reason: res.data?.error || 'invalid' }) }, { quoted: quotedMsg });
         }
@@ -826,16 +826,16 @@ async function resolveTikTokUrl(url) {
 
 function getVideoId(url) {
     const id = String(url).match(/\/video\/(\d+)/)?.[1] || String(url).match(/item_id=(\d+)/)?.[1] || String(url).match(/(\d{15,})/)?.[1];
-    if (!id) throw new Error("ID video TikTok tidak ditemukan");
+    if (!id) throw new Error(global.t('error.tiktok_no_id'));
     return id;
 }
 
 function parseState(html) {
     const json = html.match(/<script[^>]*id="__FRONTITY_CONNECT_STATE__"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-    if (!json) throw new Error("Data TikTok tidak ditemukan");
+    if (!json) throw new Error(global.t('error.tiktok_no_data'));
     const state = JSON.parse(json);
     const data = Object.values(state?.source?.data || {}).find(v => v?.videoData)?.videoData;
-    if (!data?.itemInfos) throw new Error("Video TikTok tidak ditemukan");
+    if (!data?.itemInfos) throw new Error(global.t('error.tiktok_not_found'));
     return data;
 }
 
@@ -960,7 +960,7 @@ async function connectToWhatsApp() {
                     const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
                     const cl = res.headers?.['content-length'];
                     if (cl && parseInt(cl, 10) === 0) {
-                        throw new Error('Media stream kosong (0 bytes dari server provider)');
+                        throw new Error(global.t('error.media_stream_empty'));
                     }
                     return { media: res.data, mimetype: mime };
                 }
@@ -970,7 +970,7 @@ async function connectToWhatsApp() {
                         const mime = res.headers?.['content-type']?.split(';')?.[0] || defaultMime;
                         const cl = res.headers?.['content-length'];
                         if (cl && parseInt(cl, 10) === 0) {
-                            throw new Error('Media stream kosong (0 bytes dari server provider)');
+                            throw new Error(global.t('error.media_stream_empty'));
                         }
                         return { media: res.data, mimetype: mime };
                     }

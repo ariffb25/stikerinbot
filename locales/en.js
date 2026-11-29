@@ -703,4 +703,36 @@ export default {
   'levelup.message':           '🆙 *LEVEL UP!* 🆙\n\nCongrats *@{num}*, you reached *Level {level}*!\n⚡ Total EXP: *{exp} EXP*',
   'jadibot.qr_caption':        '📱 *JADIBOT QR SCAN*\n\nPlease scan the QR above via WhatsApp > Linked Devices.\n_QR is valid for 30 seconds._',
   'hidetag.everyone_header':   '📢 *@everyone*',
+  // ── Spotify errors ───────────────────────────────────────
+  'spotify.err_empty_query': 'Search query cannot be empty.',
+  'spotify.err_empty_url': 'Spotify URL cannot be empty.',
+  'spotify.err_track_not_found': 'Spotify track not found.',
+  'spotify.err_no_video_id': 'Video ID not found.',
+  'spotify.err_no_download_url': 'Download URL not found.',
+  'spotify.err_empty_input': 'Enter song title or Spotify link.',
+  'spotify.err_song_not_found': 'Song "{q}" not found on Spotify.',
+  'spotify.err_invalid_url': 'Invalid Spotify URL in search results.',
+  // ── Sticker audio errors ─────────────────────────────────
+  'sticker_audio.err_opus_fail': 'Failed convert audio Opus.',
+  'sticker_audio.err_audio_download': 'Audio could not be downloaded.',
+  'sticker_audio.err_media_download': 'Image/video media could not be downloaded.',
+  // ── Member action errors ─────────────────────────────────
+  'member.err_add_failed': 'Failed add +{n} (WhatsApp status code: {code})',
+  'member.err_kick_failed': 'Failed remove +{n} (WhatsApp status: {code})',
+  'member.err_promote_failed': 'Failed promote +{n} (WhatsApp status: {code})',
+  'member.err_demote_failed': 'Failed demote +{n} (WhatsApp status: {code})',
+  // ── Cobalt errors ────────────────────────────────────────
+  'downloader.cobalt_api_error': 'Cobalt: {code}{svc}',
+  'downloader.cobalt_no_url': 'Cobalt did not return a file URL.',
+  'downloader.cobalt_no_media': 'No media found at this link.',
+  'downloader.cobalt_caption': '✅ *{name}*',
+  // ── Media stream / TikTok errors ─────────────────────────
+  'error.media_stream_empty': 'Media stream is empty (0 bytes from provider).',
+  'error.tiktok_no_id': 'TikTok video ID not found.',
+  'error.tiktok_no_data': 'TikTok data not found.',
+  'error.tiktok_not_found': 'TikTok video not found.',
+  'error.media_not_found': 'No {type} message found.',
+  // ── Database adapter config ──────────────────────────────
+  'database.err_mongodb_uri': 'MONGODB_URI is not configured in the environment!',
+  'database.err_supabase_env': 'SUPABASE_URL or SUPABASE_KEY is not configured in the environment!',
 };

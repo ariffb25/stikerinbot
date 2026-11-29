@@ -57,11 +57,11 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
 
     if (data?.status === 'error') {
         const svc = data.error?.context?.service;
-        throw new Error(`Cobalt: ${data.error?.code || 'error'}${svc ? ` (${svc})` : ''}`);
+        throw new Error(global.t('downloader.cobalt_api_error', { code: data.error?.code || 'error', svc: svc ? ' (' + svc + ')' : '' }));
     }
 
     if (data?.status === 'redirect' || data?.status === 'tunnel') {
-        if (!data.url) throw new Error('Cobalt tidak mengembalikan URL file.');
+        if (!data.url) throw new Error(global.t('downloader.cobalt_no_url'));
         await sendMedia(client, from, data.url, data.filename, quoted);
         return;
     }
@@ -75,7 +75,7 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
         if (data.audio) {
             await client.sendMessage(from, { audio: { url: data.audio }, mimetype: 'audio/mpeg', ptt: false }, { quoted }).catch(() => {});
         }
-        if (!items.length && !data.audio) throw new Error('Tidak ada media pada link ini.');
+        if (!items.length && !data.audio) throw new Error(global.t('downloader.cobalt_no_media'));
         return;
     }
 
@@ -85,7 +85,7 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
 
 async function sendMedia(client, from, url, filename = '', quoted) {
     const name = filename || 'cobalt';
-    const caption = `✅ *${name}*`;
+    const caption = global.t('downloader.cobalt_caption', { name });
     if (AUDIO_EXT.test(name)) {
         return client.sendMessage(from, { audio: { url }, mimetype: 'audio/mpeg', ptt: false }, { quoted });
     }
