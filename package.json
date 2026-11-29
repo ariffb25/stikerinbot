@@ -15,9 +15,11 @@
   "dependencies": {
     "@zapo-js/media-utils": "^1.0.0",
     "@zapo-js/store-sqlite": "^1.2.0",
+    "argo-codec": "^0.2.1",
     "axios": "^1.18.1",
     "better-sqlite3": "^13.0.3",
     "node-webpmux": "^3.2.1",
+    "pino": "^10.3.1",
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
     "zapo-js": "^1.8.2"
