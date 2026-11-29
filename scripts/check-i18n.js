@@ -151,14 +151,12 @@ for (const k of idKeys) {
 }
 
 // ── Cek key dipanggil ada di locale ────────────────────────────
-const KNOWN_MISSING_OK = new Set(); // isi bila ada key dinamis
 for (const f of files) {
     const src = fs.readFileSync(f, 'utf8');
     // global.t(...) dan tu(...) (per-user translate) sama-sama harus punya key
     const T_CALL = /(?:global\.t|(?<![\w.$])tu)\(\s*(['"`])([\w.]+)\1/g;
     for (const m of src.matchAll(T_CALL)) {
         const key = m[2];
-        if (KNOWN_MISSING_OK.has(key)) continue;
         if (!idKeys.has(key)) {
             const lineNo = src.slice(0, m.index).split('\n').length;
             errors.push(`${rel(f)}:${lineNo} ${m[0].split('(')[0]}('${key}') tidak ada di locales/id.js`);

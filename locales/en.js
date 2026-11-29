@@ -743,11 +743,4 @@ export default {
   'lang.global_changed': '✅ Bot global language changed to *{lang}* by owner.',
   'lang.list':           '🌐 *Available locales:*\n{list}\n\nUsage: *.lang [code]*',
   'lang.reset':          '✅ Your personal language has been reset to global default.',
-  // ── Lang command ─────────────────────────────────────────
-  'lang.current':       '🌐 Your current language: *{lang}*',
-  'lang.changed':       '✅ Your language has been changed to *{lang}*.',
-  'lang.not_found':     '❌ Locale *{lang}* is not available.\nAvailable: {list}',
-  'lang.global_changed':'✅ Bot global language changed to *{lang}* by owner.',
-  'lang.list':          '🌐 *Available locales:*\n{list}\n\nUsage: *.lang [code]*',
-  'lang.reset':         '✅ Your personal language has been reset to global default.',
 };
