@@ -946,6 +946,7 @@ async function connectToWhatsApp() {
             };
             setupClientMessageLogging(client);
 
+
             // Helper to resolve media input (Buffer, local file path, stream, or remote URL)
             const resolveMediaSource = async (mediaInput, defaultMime = '') => {
                 if (!mediaInput) return { media: null, mimetype: defaultMime };
