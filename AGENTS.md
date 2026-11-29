@@ -74,6 +74,22 @@ bun run docs:update
 
 **Aturan wajib:** tidak ada string user-facing yang dikirim mentah. Semua pesan ke pengguna lewat `global.t()`.
 
+### Per-user vs global translate
+| Fungsi | Dipakai untuk |
+|---|---|
+| `tu(key, vars)` | pesan ke user — otomatis pakai bahasa user (`db.users[jid].lang`), fallback bahasa global |
+| `global.t(key, vars)` | bahasa global saja: log, laporan owner, nilai module-scope |
+
+Di plugin, `tu` sudah di-inject via `extra`:
+```js
+const handler = async (m, { reply, tu }) => { ... reply(tu('menu.header')) ... };
+```
+- Handler command: `tu` selalu ada.
+- Custom handler (`handler.custom`): beri default `tu = global.t` supaya aman saat dipanggil di test.
+- `lib/` dan module scope: tetap `global.t`.
+
+Pengguna ganti bahasa sendiri dengan `.lang <kode>` (tersimpan di `db.users[jid].lang`), reset `.lang reset`, owner ganti global `.lang global <kode>`. Daftar locale dibaca otomatis dari `locales/*.js` (`global.availableLocales()`).
+
 **Saat menambah fitur/teks baru:** setiap string yang berpotensi muncul ke user (balasan command, caption media, `text:`/`caption:` payload, judul tombol, narasi game, pesan error/laporan ke user, label statistik) **wajib** dibuat lewat `global.t()` sejak awal — jangan tulis literal lalu menunggu guard menangkapnya. Langkah wajib sebelum selesai:
 1. Definisikan key baru di **kedua** locale (`id.js` + `en.js`), placeholder identik.
 2. Panggil `global.t('ns.key', { var })` di kode, jangan literal.

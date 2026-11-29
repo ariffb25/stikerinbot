@@ -1,6 +1,6 @@
 import path from 'path';
 
-const handler = async (m, { from, args, isOwner, reply, getPlugins }) => {
+const handler = async (m, { from, args, isOwner, reply, getPlugins, tu }) => {
     const plugins = typeof getPlugins === 'function' ? getPlugins() : [];
     const categories = new Map();
 
@@ -65,38 +65,38 @@ const handler = async (m, { from, args, isOwner, reply, getPlugins }) => {
     // 1. KATEGORI SPESIFIK
     if (requestedCategory && categories.has(requestedCategory)) {
         const cmdList = categories.get(requestedCategory);
-        let catText = global.t('menu.cat_header', { cat: requestedCategory }) + '\n\n';
+        let catText = tu('menu.cat_header', { cat: requestedCategory }) + '\n\n';
         catText += formatCategoryBlock(requestedCategory, cmdList);
-        catText += global.t('menu.cat_footer');
+        catText += tu('menu.cat_footer');
         return reply(catText.trim());
     }
 
     // 2. MENU ALL
     if (requestedCategory === 'ALL' || requestedCategory === 'SEMUA') {
-        let allText = global.t('menu.all_header') + '\n\n';
+        let allText = tu('menu.all_header') + '\n\n';
         for (const [catName, cmdList] of categories.entries()) {
             allText += formatCategoryBlock(catName, cmdList);
         }
-        allText += global.t('menu.all_footer');
+        allText += tu('menu.all_footer');
         return reply(allText.trim());
     }
 
     // 3. MENU UTAMA
-    let summaryText = global.t('menu.header') + '\n\n';
+    let summaryText = tu('menu.header') + '\n\n';
     for (const [catName, cmdList] of categories.entries()) {
-        summaryText += global.t('menu.cat_entry', { cat: catName.toLowerCase(), n: cmdList.length }) + '\n';
+        summaryText += tu('menu.cat_entry', { cat: catName.toLowerCase(), n: cmdList.length }) + '\n';
     }
-    summaryText += global.t('menu.show_all') + '\n\n';
-    summaryText += global.t('menu.summary_footer');
+    summaryText += tu('menu.show_all') + '\n\n';
+    summaryText += tu('menu.summary_footer');
 
     const quickButtons = [
-        { id: '.menu all', text: global.t('btn.all_menu') },
-        { id: '.claim', text: global.t('btn.claim') },
-        { id: '.ping', text: global.t('btn.ping') }
+        { id: '.menu all', text: tu('btn.all_menu') },
+        { id: '.claim', text: tu('btn.claim') },
+        { id: '.ping', text: tu('btn.ping') }
     ];
 
     if (m.sendButtons) {
-        return await m.sendButtons(summaryText.trim(), quickButtons, global.t('btn.title_menu'));
+        return await m.sendButtons(summaryText.trim(), quickButtons, tu('btn.title_menu'));
     }
 
     await reply(summaryText.trim());

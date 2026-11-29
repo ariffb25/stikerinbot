@@ -7,9 +7,9 @@ function cleanPhone(input) {
     return num;
 }
 
-const handler = async (m, { client, from, text, isOwner, reply }) => {
+const handler = async (m, { client, from, text, isOwner, reply, tu }) => {
     if (!isOwner) {
-        return reply(global.t('unban.owner_only'));
+        return reply(tu('unban.owner_only'));
     }
 
     let targetNum = '';
@@ -26,7 +26,7 @@ const handler = async (m, { client, from, text, isOwner, reply }) => {
     }
 
     if (!targetNum || targetNum.length < 10) {
-        return reply(global.t('unban.no_target'));
+        return reply(tu('unban.no_target'));
     }
 
     const targetJid = `${targetNum}@s.whatsapp.net`;
@@ -34,7 +34,7 @@ const handler = async (m, { client, from, text, isOwner, reply }) => {
         global.db.data.users[targetJid].banned = false;
         global.db.scheduleSave();
     }
-    return reply(global.t('unban.success', { num: targetNum }));
+    return reply(tu('unban.success', { num: targetNum }));
 };
 
 handler.command = ['unban', 'unbanned', 'lepasban', 'bukaunban'];

@@ -47,14 +47,14 @@ async function checkWhatsAppRegistered(client, jid) {
     return false;
 }
 
-const handler = async (m, { client, from, text, args, isOwner, reply }) => {
-    if (!isOwner) return reply(global.t('owner.only'));
+const handler = async (m, { client, from, text, args, isOwner, reply, tu }) => {
+    if (!isOwner) return reply(tu('owner.only'));
 
     const raw = text.trim();
     const q = m.quoted || null;
 
     if (!raw) {
-        return reply(global.t('multisend.usage', { cmd: command }));
+        return reply(tu('multisend.usage', { cmd: command }));
     }
 
     let rawNumbers = [];
@@ -90,7 +90,7 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
     }
 
     if (!messageText && !q) {
-        return reply(global.t('multisend.no_message'));
+        return reply(tu('multisend.no_message'));
     }
 
     const cleaned = rawNumbers.map(cleanPhoneNumber).filter(n => n && n.length >= 10 && n.length <= 15);
@@ -100,19 +100,19 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
     const duplicates = Object.entries(countMap).filter(([, c]) => c > 1).map(([n, c]) => ({ num: n, count: c }));
 
     if (uniqueNumbers.length === 0) {
-        return reply(global.t('multisend.no_valid_numbers'));
+        return reply(tu('multisend.no_valid_numbers'));
     }
 
     if (uniqueNumbers.length > 20) {
-        return reply(global.t('multisend.too_many', { n: uniqueNumbers.length }));
+        return reply(tu('multisend.too_many', { n: uniqueNumbers.length }));
     }
 
     const startedAt = Date.now();
     const totalEstimate = Math.ceil((uniqueNumbers.length * VALIDATE_DELAY + uniqueNumbers.length * SEND_DELAY) / 1000);
-    let statusMsg = global.t('multisend.validating', { n: uniqueNumbers.length }) + '\n';
-    statusMsg += global.t('multisend.validating_estimate', { sec: totalEstimate, n: uniqueNumbers.length, delay: SEND_DELAY / 1000 });
+    let statusMsg = tu('multisend.validating', { n: uniqueNumbers.length }) + '\n';
+    statusMsg += tu('multisend.validating_estimate', { sec: totalEstimate, n: uniqueNumbers.length, delay: SEND_DELAY / 1000 });
     if (duplicates.length > 0) {
-        statusMsg += '\n' + global.t('multisend.validating_dupes', { n: duplicates.length });
+        statusMsg += '\n' + tu('multisend.validating_dupes', { n: duplicates.length });
     }
     await reply(statusMsg);
 
@@ -136,7 +136,7 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
         const remainNumbers = uniqueNumbers.length - done;
         if ((done % PROGRESS_EVERY === 0 || done === uniqueNumbers.length) && remainNumbers > 0) {
             const remainSec = Math.ceil((remainNumbers * (VALIDATE_DELAY + SEND_DELAY)) / 1000);
-            await reply(global.t('multisend.progress_validate', { done, total: uniqueNumbers.length, remain: remainSec }));
+            await reply(tu('multisend.progress_validate', { done, total: uniqueNumbers.length, remain: remainSec }));
         }
         if (remainNumbers > 0) await delay(VALIDATE_DELAY);
     }
@@ -186,31 +186,31 @@ const handler = async (m, { client, from, text, args, isOwner, reply }) => {
         const doneSend = i + 1;
         const remainCount = validTargets.length - doneSend;
         if (remainCount > 0 && (doneSend % PROGRESS_EVERY === 0)) {
-            await reply(global.t('multisend.progress_send', { done: doneSend, total: validTargets.length, remain: Math.ceil((remainCount * SEND_DELAY) / 1000) }));
+            await reply(tu('multisend.progress_send', { done: doneSend, total: validTargets.length, remain: Math.ceil((remainCount * SEND_DELAY) / 1000) }));
         }
         await delay(SEND_DELAY); // Jeda 5 detik per nomor (anti spam)
     }
 
-    let reportTxt = global.t('multisend.report_header') + '\n\n';
-    reportTxt += global.t('multisend.report_total', { total: cleaned.length, unique: uniqueNumbers.length }) + '\n';
-    reportTxt += global.t('multisend.report_registered', { n: validTargets.length }) + '\n';
-    reportTxt += global.t('multisend.report_success', { n: success }) + '\n';
-    if (failed > 0) reportTxt += global.t('multisend.report_failed', { n: failed }) + '\n';
-    if (duplicates.length > 0) reportTxt += global.t('multisend.report_duplicates', { n: duplicates.length }) + '\n';
+    let reportTxt = tu('multisend.report_header') + '\n\n';
+    reportTxt += tu('multisend.report_total', { total: cleaned.length, unique: uniqueNumbers.length }) + '\n';
+    reportTxt += tu('multisend.report_registered', { n: validTargets.length }) + '\n';
+    reportTxt += tu('multisend.report_success', { n: success }) + '\n';
+    if (failed > 0) reportTxt += tu('multisend.report_failed', { n: failed }) + '\n';
+    if (duplicates.length > 0) reportTxt += tu('multisend.report_duplicates', { n: duplicates.length }) + '\n';
     const elapsed = Math.round((Date.now() - startedAt) / 1000);
-    reportTxt += global.t('multisend.report_duration', { elapsed, delay: SEND_DELAY / 1000 }) + '\n';
+    reportTxt += tu('multisend.report_duration', { elapsed, delay: SEND_DELAY / 1000 }) + '\n';
 
     if (duplicates.length > 0) {
-        reportTxt += '\n' + global.t('multisend.report_duplicates_header') + '\n';
+        reportTxt += '\n' + tu('multisend.report_duplicates_header') + '\n';
         duplicates.forEach((d, idx) => {
-            reportTxt += global.t('multisend.report_duplicates_row', { i: idx + 1, num: d.num, count: d.count }) + '\n';
+            reportTxt += tu('multisend.report_duplicates_row', { i: idx + 1, num: d.num, count: d.count }) + '\n';
         });
     }
 
     if (notRegistered.length > 0) {
-        reportTxt += '\n' + global.t('multisend.report_unregistered_header', { n: notRegistered.length }) + '\n';
+        reportTxt += '\n' + tu('multisend.report_unregistered_header', { n: notRegistered.length }) + '\n';
         notRegistered.forEach((no, idx) => {
-            reportTxt += global.t('multisend.report_unregistered_row', { i: idx + 1, num: no }) + '\n';
+            reportTxt += tu('multisend.report_unregistered_row', { i: idx + 1, num: no }) + '\n';
         });
     }
 

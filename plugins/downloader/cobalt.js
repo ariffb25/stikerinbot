@@ -33,13 +33,13 @@ export async function resolveCobaltData(requestFn, payload, timeout = 60000) {
     throw lastErr || new Error('Semua provider Cobalt gagal.');
 }
 
-const handler = async (m, { client, from, text, usedPrefix, command, reply }) => {
+const handler = async (m, { client, from, text, usedPrefix, command, reply, tu }) => {
     let input = (text || '').trim();
     if (!input && m.quoted) input = (m.quoted.text || m.quoted.caption || '').trim();
 
     const link = input.match(/https?:\/\/\S+/)?.[0];
     if (!link) {
-        return reply(global.t('downloader.cobalt_no_link', { prefix: usedPrefix || '.', cmd: command }));
+        return reply(tu('downloader.cobalt_no_link', { prefix: usedPrefix || '.', cmd: command }));
     }
 
     const wantAudio = /\b(audio|mp3|lagu|musik|sound)\b/i.test(input.replace(link, ''));
@@ -57,12 +57,12 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
 
     if (data?.status === 'error') {
         const svc = data.error?.context?.service;
-        throw new Error(global.t('downloader.cobalt_api_error', { code: data.error?.code || 'error', svc: svc ? ' (' + svc + ')' : '' }));
+        throw new Error(tu('downloader.cobalt_api_error', { code: data.error?.code || 'error', svc: svc ? ' (' + svc + ')' : '' }));
     }
 
     if (data?.status === 'redirect' || data?.status === 'tunnel') {
-        if (!data.url) throw new Error(global.t('downloader.cobalt_no_url'));
-        await sendMedia(client, from, data.url, data.filename, quoted);
+        if (!data.url) throw new Error(tu('downloader.cobalt_no_url'));
+        await sendMedia(client, from, data.url, data.filename, quoted, tu);
         return;
     }
 
@@ -75,17 +75,17 @@ const handler = async (m, { client, from, text, usedPrefix, command, reply }) =>
         if (data.audio) {
             await client.sendMessage(from, { audio: { url: data.audio }, mimetype: 'audio/mpeg', ptt: false }, { quoted }).catch(() => {});
         }
-        if (!items.length && !data.audio) throw new Error(global.t('downloader.cobalt_no_media'));
+        if (!items.length && !data.audio) throw new Error(tu('downloader.cobalt_no_media'));
         return;
     }
 
     // ponytail: asumsi instance proses server-side (default FORCE_LOCAL_PROCESSING=never); tambah merge ffmpeg lokal kalau instance dipaksa local-processing
-    return reply(global.t('downloader.cobalt_local'));
+    return reply(tu('downloader.cobalt_local'));
 };
 
-async function sendMedia(client, from, url, filename = '', quoted) {
+async function sendMedia(client, from, url, filename = '', quoted, tu = global.t) {
     const name = filename || 'cobalt';
-    const caption = global.t('downloader.cobalt_caption', { name });
+    const caption = tu('downloader.cobalt_caption', { name });
     if (AUDIO_EXT.test(name)) {
         return client.sendMessage(from, { audio: { url }, mimetype: 'audio/mpeg', ptt: false }, { quoted });
     }

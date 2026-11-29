@@ -41,9 +41,9 @@ function listPlayers(game) {
   return [...game.players.values()].map((p, i) => `${i + 1}. ${p.name}${p.jid === game.hostJid ? ' 👑' : ''}`).join('\n');
 }
 
-const handler = async (m, { client, from, text, args, command, reply }) => {
+const handler = async (m, { client, from, text, args, command, reply, tu }) => {
   if (!m.isGroup) {
-    return reply(global.t('ww.group_only'));
+    return reply(tu('ww.group_only'));
   }
 
   const sub = (args[0] || 'help').toLowerCase();
@@ -69,12 +69,12 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
         const isBotAdmin = Boolean(botPart?.isAdmin || botPart?.isSuperAdmin || botPart?.type === 'admin' || botPart?.type === 'superadmin');
 
         if (!isBotAdmin) {
-          const noAdminMsg = global.t('ww.bot_not_admin');
+          const noAdminMsg = tu('ww.bot_not_admin');
           const buttons = [
-            { text: global.t('ww.btn_info'), id: '.ww' }
+            { text: tu('ww.btn_info'), id: '.ww' }
           ];
           if (m.sendButtons) {
-            return await m.sendButtons(noAdminMsg, buttons, global.t('ww.bt_admin_needed'));
+            return await m.sendButtons(noAdminMsg, buttons, tu('ww.bt_admin_needed'));
           }
           return reply(noAdminMsg);
         }
@@ -84,9 +84,9 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
 
   switch (sub) {
     case 'start': {
-      if (game) return reply(global.t('ww.game_exists'));
+      if (game) return reply(tu('ww.game_exists'));
       const g = createGame(m.chat, m.sender, playerName(m), client);
-      const textLobby = global.t('ww.lobby_text', {
+      const textLobby = tu('ww.lobby_text', {
         host: playerName(m),
         min: MIN_PLAYERS,
         count: g.players.size,
@@ -94,29 +94,29 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
       });
 
       const buttons = [
-        { text: global.t('ww.btn_join'), id: '.ww join' },
-        ...(g.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : []),
-        { text: global.t('ww.btn_roles'), id: '.ww roles' }
+        { text: tu('ww.btn_join'), id: '.ww join' },
+        ...(g.players.size >= MIN_PLAYERS ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }] : []),
+        { text: tu('ww.btn_roles'), id: '.ww roles' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textLobby, buttons, global.t('ww.bt_lobby'));
+        return await m.sendButtons(textLobby, buttons, tu('ww.bt_lobby'));
       }
       return reply(textLobby);
     }
 
     case 'join': {
-      if (!game) return reply(global.t('ww.no_lobby'));
+      if (!game) return reply(tu('ww.no_lobby'));
       const err = joinGame(game, m.sender, playerName(m));
       if (err) return reply(err);
       if (m.react) await m.react('✅');
 
       const isReady = game.players.size >= MIN_PLAYERS;
-      const readyNotice = isReady ? global.t('ww.ready_notice', {
+      const readyNotice = isReady ? tu('ww.ready_notice', {
         count: game.players.size,
         host: String(game.hostJid).split('@')[0]
       }) : '';
-      const textJoin = global.t('ww.join_text', {
+      const textJoin = tu('ww.join_text', {
         name: playerName(m),
         count: game.players.size,
         min: MIN_PLAYERS,
@@ -125,58 +125,58 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
       });
 
       const buttons = [
-        { text: global.t('ww.btn_join'), id: '.ww join' },
-        ...(isReady ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : []),
-        { text: global.t('ww.btn_leave'), id: '.ww leave' }
+        { text: tu('ww.btn_join'), id: '.ww join' },
+        ...(isReady ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }] : []),
+        { text: tu('ww.btn_leave'), id: '.ww leave' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textJoin, buttons, global.t('ww.bt_lobby'));
+        return await m.sendButtons(textJoin, buttons, tu('ww.bt_lobby'));
       }
       return reply(textJoin);
     }
 
     case 'leave': {
-      if (!game) return reply(global.t('ww.no_lobby_bare'));
+      if (!game) return reply(tu('ww.no_lobby_bare'));
       const err = leaveGame(game, m.sender);
       if (err) return reply(err);
 
-      const textLeave = global.t('ww.leave_text', {
+      const textLeave = tu('ww.leave_text', {
         name: playerName(m),
         count: game.players.size,
         min: MIN_PLAYERS,
         players: listPlayers(game)
       });
       const buttons = [
-        { text: global.t('ww.btn_join'), id: '.ww join' },
-        ...(game.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : [])
+        { text: tu('ww.btn_join'), id: '.ww join' },
+        ...(game.players.size >= MIN_PLAYERS ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }] : [])
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textLeave, buttons, global.t('ww.bt_lobby'));
+        return await m.sendButtons(textLeave, buttons, tu('ww.bt_lobby'));
       }
       return reply(textLeave);
     }
 
     case 'players':
     case 'list': {
-      if (!game) return reply(global.t('ww.no_game'));
+      if (!game) return reply(tu('ww.no_game'));
       const rows = [...game.players.values()]
         .map((p, i) => `${i + 1}. ${p.name}${game.phase === 'running' ? (p.alive ? ' 🟢' : ' 💀') : ''}`)
         .join('\n');
-      const textPlayers = global.t('ww.players_text', {
+      const textPlayers = tu('ww.players_text', {
         count: game.players.size,
         phase: game.phase,
         rows
       });
       const buttons = game.phase === 'lobby' ? [
-        { text: global.t('ww.btn_join'), id: '.ww join' },
-        ...(game.players.size >= MIN_PLAYERS ? [{ text: global.t('ww.btn_begin'), id: '.ww begin' }] : [])
+        { text: tu('ww.btn_join'), id: '.ww join' },
+        ...(game.players.size >= MIN_PLAYERS ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }] : [])
       ] : [
-        { text: global.t('ww.btn_myrole'), id: '.ww myrole' }
+        { text: tu('ww.btn_myrole'), id: '.ww myrole' }
       ];
 
       if (m.sendButtons) {
-        return await m.sendButtons(textPlayers, buttons, global.t('ww.bt_players'));
+        return await m.sendButtons(textPlayers, buttons, tu('ww.bt_players'));
       }
       return reply(textPlayers);
     }
@@ -185,33 +185,33 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
     case 'role': {
       const textRoles = rolesText();
       const buttons = [
-        { text: global.t('ww.btn_start'), id: '.ww start' }
+        { text: tu('ww.btn_start'), id: '.ww start' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textRoles, buttons, global.t('ww.bt_roles'));
+        return await m.sendButtons(textRoles, buttons, tu('ww.bt_roles'));
       }
       return reply(textRoles);
     }
 
     case 'myrole': {
-      if (!game) return reply(global.t('ww.no_game'));
+      if (!game) return reply(tu('ww.no_game'));
       const err = await resendRole(game, m.sender);
       if (err) return reply(err);
       if (m.react) return m.react('📩');
-      return reply(global.t('ww.role_sent'));
+      return reply(tu('ww.role_sent'));
     }
 
     case 'begin': {
-      if (!game) return reply(global.t('ww.no_lobby'));
-      if (m.sender !== game.hostJid) return reply(global.t('ww.host_only_begin'));
-      if (game.phase !== 'lobby') return reply(global.t('ww.game_running'));
+      if (!game) return reply(tu('ww.no_lobby'));
+      if (m.sender !== game.hostJid) return reply(tu('ww.host_only_begin'));
+      if (game.phase !== 'lobby') return reply(tu('ww.game_running'));
       if (game.players.size < MIN_PLAYERS) {
-        const textKurang = global.t('ww.kurang_text', { min: MIN_PLAYERS, count: game.players.size });
+        const textKurang = tu('ww.kurang_text', { min: MIN_PLAYERS, count: game.players.size });
         const buttons = [
-          { text: global.t('ww.btn_join'), id: '.ww join' }
+          { text: tu('ww.btn_join'), id: '.ww join' }
         ];
         if (m.sendButtons) {
-          return await m.sendButtons(textKurang, buttons, global.t('ww.bt_needs_players'));
+          return await m.sendButtons(textKurang, buttons, tu('ww.bt_needs_players'));
         }
         return reply(textKurang);
       }
@@ -225,26 +225,26 @@ const handler = async (m, { client, from, text, args, command, reply }) => {
     }
 
     case 'stop': {
-      if (!game) return reply(global.t('ww.no_game_alt'));
-      if (m.sender !== game.hostJid) return reply(global.t('ww.host_only_stop'));
+      if (!game) return reply(tu('ww.no_game_alt'));
+      if (m.sender !== game.hostJid) return reply(tu('ww.host_only_stop'));
       stopGame(m.chat, client);
-      const textStop = global.t('ww.stop_text');
+      const textStop = tu('ww.stop_text');
       const buttons = [
-        { text: global.t('ww.btn_new_lobby'), id: '.ww start' }
+        { text: tu('ww.btn_new_lobby'), id: '.ww start' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(textStop, buttons, global.t('ww.bt_done'));
+        return await m.sendButtons(textStop, buttons, tu('ww.bt_done'));
       }
       return reply(textStop);
     }
 
     default: {
       const buttons = [
-        { text: global.t('ww.btn_menu'), id: '.ww start' },
-        { text: global.t('ww.btn_role_list'), id: '.ww roles' }
+        { text: tu('ww.btn_menu'), id: '.ww start' },
+        { text: tu('ww.btn_role_list'), id: '.ww roles' }
       ];
       if (m.sendButtons) {
-        return await m.sendButtons(HELP(), buttons, global.t('ww.bt_menu'));
+        return await m.sendButtons(HELP(), buttons, tu('ww.bt_menu'));
       }
       return reply(HELP());
     }

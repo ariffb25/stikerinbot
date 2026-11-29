@@ -1,6 +1,6 @@
-const handler = async (m, { text, usedPrefix, command, reply }) => {
+const handler = async (m, { text, usedPrefix, command, reply, tu }) => {
     if (!m.isGroup) {
-        return reply(global.t('error.group_only'));
+        return reply(tu('error.group_only'));
     }
 
     if (!global.db?.data?.chats) {
@@ -17,9 +17,9 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
 
     if (!text) {
         const currentCustom = chat.sBye
-            ? global.t('setleave.current', { msg: chat.sBye })
-            : global.t('setleave.current_default');
-        return reply(global.t('setleave.usage', {
+            ? tu('setleave.current', { msg: chat.sBye })
+            : tu('setleave.current_default');
+        return reply(tu('setleave.usage', {
             current: currentCustom,
             cmd: usedPrefix + command
         }));
@@ -28,7 +28,7 @@ const handler = async (m, { text, usedPrefix, command, reply }) => {
     chat.sBye = text.trim();
     global.db.scheduleSave();
 
-    await reply(global.t('setleave.saved'));
+    await reply(tu('setleave.saved'));
 };
 
 handler.command = ['setleave', 'setbye', 'setkeluar'];

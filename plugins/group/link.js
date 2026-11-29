@@ -1,10 +1,10 @@
 const OFFICIAL_GROUP_1 = 'https://chat.whatsapp.com/FuE56R4VMclGufccHN9RCz';
 const OFFICIAL_GROUP_2 = 'https://chat.whatsapp.com/Bek3XeV1a432DMf4xuenRU';
 
-const handler = async (m, { client, from, reply }) => {
+const handler = async (m, { client, from, reply, tu }) => {
     // 1. JIKA DI CHAT PRIBADI (PC / DM)
     if (!m.isGroup) {
-        return reply(global.t('group.link_official', {
+        return reply(tu('group.link_official', {
             link1: OFFICIAL_GROUP_1,
             link2: OFFICIAL_GROUP_2
         }));
@@ -13,20 +13,20 @@ const handler = async (m, { client, from, reply }) => {
     // 2. JIKA DI DALAM GRUP
     try {
         if (!client?.group?.queryInviteCode) {
-            return reply(global.t('group.link_no_support'));
+            return reply(tu('group.link_no_support'));
         }
 
         const inviteCode = await client.group.queryInviteCode(from);
         if (!inviteCode) {
-            return reply(global.t('group.link_fail'));
+            return reply(tu('group.link_fail'));
         }
 
         const groupLink = `https://chat.whatsapp.com/${inviteCode}`;
-        await reply(global.t('group.link_result', { link: groupLink }));
+        await reply(tu('group.link_result', { link: groupLink }));
     } catch (err) {
         console.error('[Link Group Error]', err.message);
         if (err.message?.includes('not-authorized') || err.message?.includes('admin') || err.message?.includes('403') || err.message?.includes('401')) {
-            return reply(global.t('error.bot_not_admin'));
+            return reply(tu('error.bot_not_admin'));
         }
         throw err;
     }

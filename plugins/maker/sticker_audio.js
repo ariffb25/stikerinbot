@@ -145,10 +145,10 @@ function purgeExpiredSessions(now = Date.now()) {
   }
 }
 
-async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimated = false) {
+async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimated = false, tu = global.t) {
   patchProtoInstance(proto);
   const opusBuffer = await convertToVoiceNote(audioBuffer);
-  if (!opusBuffer?.length) throw new Error(global.t('sticker_audio.err_opus_fail'));
+  if (!opusBuffer?.length) throw new Error(tu('sticker_audio.err_opus_fail'));
 
   const [stickerUpload, audioUpload] = await Promise.all([
     client.message.upload(stickerBuffer, {
@@ -182,13 +182,13 @@ async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimate
   );
 }
 
-async function convertToAudioSticker(client, m, commandTrigger) {
+async function convertToAudioSticker(client, m, commandTrigger, tu = global.t) {
   const { source, mime, visual, audio } = getMediaType(m);
   const key = sessionKey(m);
   purgeExpiredSessions();
 
   if (!visual && !audio) {
-    const helpMsg = global.t('sticker_audio.help', { cmd: commandTrigger });
+    const helpMsg = tu('sticker_audio.help', { cmd: commandTrigger });
     if (m.reply) return await m.reply(helpMsg);
     return;
   }
@@ -196,24 +196,25 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   if (audio) {
     const session = sessions.get(key);
     if (!session || session.expiresAt <= Date.now()) {
-      const errPrompt = global.t('sticker_audio.need_visual', { cmd: commandTrigger });
+      const errPrompt = tu('sticker_audio.need_visual', { cmd: commandTrigger });
       if (m.reply) return await m.reply(errPrompt);
       return;
     }
     if (session.processing) {
-      if (m.reply) return await m.reply(global.t('sticker.audio_processing'));
+      if (m.reply) return await m.reply(tu('sticker.audio_processing'));
       return;
     }
     session.processing = true;
     try {
       const audioBytes = await source.download?.();
-      if (!audioBytes?.length) throw new Error(global.t('sticker_audio.err_audio_download'));
+      if (!audioBytes?.length) throw new Error(tu('sticker_audio.err_audio_download'));
       await sendAudioSticker(
         client,
         m,
         session.sticker,
         audioBytes,
-        session.isAnimated
+        session.isAnimated,
+        tu
       );
       sessions.delete(key);
       return;
@@ -224,7 +225,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   }
 
   const media = await source.download?.();
-  if (!media?.length) throw new Error(global.t('sticker_audio.err_media_download'));
+  if (!media?.length) throw new Error(tu('sticker_audio.err_media_download'));
 
   const isVideo = /video/.test(mime) || source.mtype === 'videoMessage';
   const isSticker = /webp/.test(mime) || source.mtype === 'stickerMessage';
@@ -239,7 +240,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   const stickerBuffer = await addExif(webpBuffer, 'AMBATRON');
 
   if (isVideo) {
-    await sendAudioSticker(client, m, stickerBuffer, media, true);
+    await sendAudioSticker(client, m, stickerBuffer, media, true, tu);
     return;
   }
 
@@ -255,7 +256,7 @@ async function convertToAudioSticker(client, m, commandTrigger) {
   });
 
   if (m.reply) {
-    await m.reply(global.t('sticker_audio.media_received'));
+    await m.reply(tu('sticker_audio.media_received'));
   }
 }
 
@@ -266,13 +267,14 @@ function hasActiveSession(m) {
 }
 
 const handler = async (m, extra) => {
+  const tu = extra.tu || global.t;
   const client = extra.client || extra.conn;
   const usedPrefix = extra.usedPrefix || '.';
   const command = extra.command || 's2';
 
   // 1. Jika ini command langsung (e.g. .s2, .sticker2)
   if (extra.command && handler.command.includes(extra.command.toLowerCase())) {
-    await convertToAudioSticker(client, m, `${usedPrefix}${command}`);
+    await convertToAudioSticker(client, m, `${usedPrefix}${command}`, tu);
     return true;
   }
 
@@ -291,13 +293,14 @@ const handler = async (m, extra) => {
   }
   try {
     const audioBuffer = await source.download?.();
-    if (!audioBuffer?.length) throw new Error(global.t('sticker_audio.err_audio_download'));
+    if (!audioBuffer?.length) throw new Error(tu('sticker_audio.err_audio_download'));
     await sendAudioSticker(
       client,
       m,
       session.sticker,
       audioBuffer,
-      session.isAnimated
+      session.isAnimated,
+      tu
     );
     sessions.delete(key);
     if (typeof m.react === 'function') {

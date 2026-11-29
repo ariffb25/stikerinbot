@@ -10,10 +10,10 @@ function formatRemaining(ms) {
     return `${hours} jam ${mins} menit ${secs} detik`;
 }
 
-const handler = async (m, { reply }) => {
-    if (!global.db?.data?.users) return reply(global.t('error.db_not_ready'));
+const handler = async (m, { reply, tu }) => {
+    if (!global.db?.data?.users) return reply(tu('error.db_not_ready'));
     const user = global.db.data.users[m.sender];
-    if (!user) return reply(global.t('error.user_not_found'));
+    if (!user) return reply(tu('error.user_not_found'));
 
     const now = Date.now();
     const lastClaim = user.lastClaim || 0;
@@ -21,7 +21,7 @@ const handler = async (m, { reply }) => {
 
     if (diff < COOLDOWN_MS) {
         const remaining = COOLDOWN_MS - diff;
-        return reply(global.t('claim.cooldown', { remaining: formatRemaining(remaining) }));
+        return reply(tu('claim.cooldown', { remaining: formatRemaining(remaining) }));
     }
 
     user.exp = (user.exp || 0) + CLAIM_EXP;
@@ -33,23 +33,23 @@ const handler = async (m, { reply }) => {
 
     if (user.exp >= neededExp) {
         user.level = currentLevel + 1;
-        levelUpText = global.t('claim.levelup', { level: user.level });
+        levelUpText = tu('claim.levelup', { level: user.level });
     }
 
     global.db.scheduleSave();
 
-    const successText = global.t('claim.success', { exp: CLAIM_EXP, level: user.level || 1, total: user.exp.toLocaleString('id-ID') }) +
+    const successText = tu('claim.success', { exp: CLAIM_EXP, level: user.level || 1, total: user.exp.toLocaleString('id-ID') }) +
         levelUpText +
-        global.t('claim.footer');
+        tu('claim.footer');
 
     const buttons = [
-        { id: '.menu', text: global.t('btn.menu') },
-        { id: '.profile', text: global.t('btn.profile') },
-        { id: '.lb', text: global.t('btn.leaderboard') }
+        { id: '.menu', text: tu('btn.menu') },
+        { id: '.profile', text: tu('btn.profile') },
+        { id: '.lb', text: tu('btn.leaderboard') }
     ];
 
     if (m.sendButtons) {
-        return await m.sendButtons(successText, buttons, global.t('btn.title_claim'));
+        return await m.sendButtons(successText, buttons, tu('btn.title_claim'));
     }
 
     await reply(successText);

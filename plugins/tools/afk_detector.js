@@ -10,7 +10,7 @@ function formatDuration(ms) {
     return parts.join(' ');
 }
 
-const handler = async (m) => {
+const handler = async (m, { tu = global.t } = {}) => {
     const text = m.cleanText || m.text || '';
     
     // Jangan proses jika ini perintah .afk itu sendiri
@@ -29,8 +29,8 @@ const handler = async (m) => {
 
         const senderNum = m.realPhone || m.senderNumber || m.sender.split('@')[0].split(':')[0];
         const mentionJid = `${senderNum}@s.whatsapp.net`;
-        const reasonSuffix = reason ? ` ${global.t('afk.returned_reason_suffix', { reason })}` : '';
-        const caption = global.t('afk.returned', { num: senderNum, reason_suffix: reasonSuffix, duration: formatDuration(afkDuration) });
+        const reasonSuffix = reason ? ` ${tu('afk.returned_reason_suffix', { reason })}` : '';
+        const caption = tu('afk.returned', { num: senderNum, reason_suffix: reasonSuffix, duration: formatDuration(afkDuration) });
 
         await m.reply(caption, { mentions: [mentionJid, m.sender] });
     }
@@ -47,11 +47,11 @@ const handler = async (m) => {
 
         if (taggedUser?.afk && taggedUser.afk > 0) {
             const afkDuration = Date.now() - taggedUser.afk;
-            const reason = taggedUser.afkReason || global.t('afk.no_reason');
+            const reason = taggedUser.afkReason || tu('afk.no_reason');
             const taggedNum = jid.split('@')[0].split(':')[0];
             const mentionJid = `${taggedNum}@s.whatsapp.net`;
 
-            const caption = global.t('afk.dont_tag', { num: taggedNum, reason, duration: formatDuration(afkDuration) });
+            const caption = tu('afk.dont_tag', { num: taggedNum, reason, duration: formatDuration(afkDuration) });
 
             await m.reply(caption, { mentions: [mentionJid, jid] });
             break; // Cukup 1 peringatan per pesan

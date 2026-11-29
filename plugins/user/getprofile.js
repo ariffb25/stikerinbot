@@ -1,6 +1,6 @@
 import { resolveTarget, numFromJid } from '../../lib/group_utils.js';
 
-const handler = async (m, { client, text, command, reply }) => {
+const handler = async (m, { client, text, command, reply, tu }) => {
     const cmd = (command || '').toLowerCase();
 
     // 1. Tentukan JID target (bisa dari mention, reply, teks nomor, atau diri sendiri)
@@ -23,20 +23,20 @@ const handler = async (m, { client, text, command, reply }) => {
 
     try {
         if (cmd === 'getpp' || cmd === 'pp') {
-            await reply(global.t('getprofile.fetching_pp'));
+            await reply(tu('getprofile.fetching_pp'));
             let ppResult = null;
             try {
                 ppResult = await client.profile.getProfilePicture(targetJid, 'image');
             } catch (_) {}
 
             if (!ppResult || !ppResult.url) {
-                return reply(global.t('getprofile.no_pp', { phone: cleanPhone }));
+                return reply(tu('getprofile.no_pp', { phone: cleanPhone }));
             }
 
             // Kirim gambar langsung via URL foto profil WhatsApp
             return await client.sendMessage(m.chat, {
                 image: { url: ppResult.url },
-                caption: global.t('getprofile.pp_caption', { phone: cleanPhone })
+                caption: tu('getprofile.pp_caption', { phone: cleanPhone })
             }, { quoted: { key: m.key } });
         }
 
@@ -54,10 +54,10 @@ const handler = async (m, { client, text, command, reply }) => {
             }
 
             if (!bioText) {
-                return reply(global.t('getprofile.no_bio', { phone: cleanPhone }));
+                return reply(tu('getprofile.no_bio', { phone: cleanPhone }));
             }
 
-            return reply(global.t('getprofile.bio_result', { phone: cleanPhone, bio: bioText }));
+            return reply(tu('getprofile.bio_result', { phone: cleanPhone, bio: bioText }));
         }
     } catch (err) {
         console.error('[Inspect Profile Error]', err);

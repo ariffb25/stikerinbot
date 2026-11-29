@@ -1,11 +1,11 @@
-const handler = async (m, { client, text, reply }) => {
+const handler = async (m, { client, text, reply, tu }) => {
     const name = text ? text.trim() : '';
     if (!name) {
-        return reply(global.t('setname.no_text'));
+        return reply(tu('setname.no_text'));
     }
 
     if (name.length > 25) {
-        return reply(global.t('setname.too_long'));
+        return reply(tu('setname.too_long'));
     }
 
     await client.profile.setPushName(name);
@@ -14,7 +14,7 @@ const handler = async (m, { client, text, reply }) => {
         client.user.name = name;
     }
 
-    return reply(global.t('setname.success', { name }));
+    return reply(tu('setname.success', { name }));
 };
 
 handler.help = ['setname <nama>'];

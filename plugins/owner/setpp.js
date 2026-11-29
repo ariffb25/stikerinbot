@@ -30,12 +30,12 @@ async function toSquareJpeg(buffer) {
     }
 }
 
-const handler = async (m, { client, command, reply }) => {
+const handler = async (m, { client, command, reply, tu }) => {
     const cmd = (command || '').toLowerCase();
 
     if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
             await client.profile.deleteProfilePicture();
-            return reply(global.t('setpp.deleted'));
+            return reply(tu('setpp.deleted'));
         }
 
         // setpp
@@ -44,22 +44,22 @@ const handler = async (m, { client, command, reply }) => {
         const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
 
         if (!isImage) {
-            return reply(global.t('setpp.no_image'));
+            return reply(tu('setpp.no_image'));
         }
 
-        await reply(global.t('setpp.processing'));
+        await reply(tu('setpp.processing'));
 
         let mediaBuf = await targetMsg.download();
 
         if (!mediaBuf || !mediaBuf.length) {
-            return reply(global.t('setpp.empty_buffer'));
+            return reply(tu('setpp.empty_buffer'));
         }
 
         const jpegBuf = await toSquareJpeg(mediaBuf);
         const picId = await client.profile.setProfilePicture(new Uint8Array(jpegBuf));
 
-        return reply(global.t('setpp.success', {
-            pic_id: picId ? global.t('setpp.pic_id_suffix', { id: picId }) : ''
+        return reply(tu('setpp.success', {
+            pic_id: picId ? tu('setpp.pic_id_suffix', { id: picId }) : ''
         }));
 };
 

@@ -1,7 +1,7 @@
 import { createJadiBotSession, stopJadiBot, listJadiBot } from '../../lib/jadibot_zapo.js';
 import { resolvePhoneNumberFromMsg } from '../../lib/lid_helper.js';
 
-const handler = async (msg, { client, from, text, args, command, isOwner, reply, senderJid }) => {
+const handler = async (msg, { client, from, text, args, command, isOwner, reply, senderJid, tu }) => {
     const cmd = command.toLowerCase();
 
     // ─── STOP JADIBOT ──────────────────────────────────────────────────────────
@@ -13,14 +13,14 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
         if (targetNumber.startsWith('08')) targetNumber = '628' + targetNumber.slice(2);
 
         if (!isOwner && text && targetNumber !== senderJid.split('@')[0]) {
-            return reply(global.t('jadibot.owner_only_stop'));
+            return reply(tu('jadibot.owner_only_stop'));
         }
 
         const stopped = await stopJadiBot(targetNumber);
         return reply(
             stopped
-                ? global.t('jadibot.stop_success', { num: targetNumber })
-                : global.t('jadibot.stop_not_found', { num: targetNumber })
+                ? tu('jadibot.stop_success', { num: targetNumber })
+                : tu('jadibot.stop_not_found', { num: targetNumber })
         );
     }
 
@@ -28,19 +28,19 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
     if (cmd === 'listjadibot' || cmd === 'jadibotlist') {
         const list = listJadiBot();
         if (list.length === 0) {
-            return reply(global.t('jadibot.list_empty'));
+            return reply(tu('jadibot.list_empty'));
         }
 
-        let txt = global.t('jadibot.list_header', { n: list.length }) + '\n\n';
+        let txt = tu('jadibot.list_header', { n: list.length }) + '\n\n';
         for (const item of list) {
-            txt += global.t('jadibot.list_row', {
+            txt += tu('jadibot.list_row', {
                 num: item.number,
                 name: item.name,
-                status: item.isOnline ? global.t('jadibot.online') : global.t('jadibot.offline'),
+                status: item.isOnline ? tu('jadibot.online') : tu('jadibot.offline'),
                 session: item.sessionName,
             }) + '\n\n';
         }
-        txt += global.t('jadibot.list_footer');
+        txt += tu('jadibot.list_footer');
         return reply(txt.trim());
     }
 
@@ -67,10 +67,10 @@ const handler = async (msg, { client, from, text, args, command, isOwner, reply,
     if (targetNumber.startsWith('08')) targetNumber = '628' + targetNumber.slice(2);
 
     if (!targetNumber || targetNumber.length < 10) {
-        return reply(global.t('jadibot.format_error'));
+        return reply(tu('jadibot.format_error'));
     }
 
-    await reply(global.t('jadibot.starting', { mode: mode.toUpperCase(), num: targetNumber }));
+    await reply(tu('jadibot.starting', { mode: mode.toUpperCase(), num: targetNumber }));
 
     try {
         await createJadiBotSession(client, msg, targetNumber, mode);

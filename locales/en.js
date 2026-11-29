@@ -735,4 +735,19 @@ export default {
   // ── Database adapter config ──────────────────────────────
   'database.err_mongodb_uri': 'MONGODB_URI is not configured in the environment!',
   'database.err_supabase_env': 'SUPABASE_URL or SUPABASE_KEY is not configured in the environment!',
+
+  // ── Lang command ─────────────────────────────────────────
+  'lang.current':        '🌐 Your current language: *{lang}*',
+  'lang.changed':        '✅ Your language has been changed to *{lang}*.',
+  'lang.not_found':      '❌ Locale *{lang}* is not available.\nAvailable: {list}',
+  'lang.global_changed': '✅ Bot global language changed to *{lang}* by owner.',
+  'lang.list':           '🌐 *Available locales:*\n{list}\n\nUsage: *.lang [code]*',
+  'lang.reset':          '✅ Your personal language has been reset to global default.',
+  // ── Lang command ─────────────────────────────────────────
+  'lang.current':       '🌐 Your current language: *{lang}*',
+  'lang.changed':       '✅ Your language has been changed to *{lang}*.',
+  'lang.not_found':     '❌ Locale *{lang}* is not available.\nAvailable: {list}',
+  'lang.global_changed':'✅ Bot global language changed to *{lang}* by owner.',
+  'lang.list':          '🌐 *Available locales:*\n{list}\n\nUsage: *.lang [code]*',
+  'lang.reset':         '✅ Your personal language has been reset to global default.',
 };

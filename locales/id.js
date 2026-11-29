@@ -737,4 +737,19 @@ export default {
   // ── Database adapter config ──────────────────────────────
   'database.err_mongodb_uri': 'MONGODB_URI belum dikonfigurasi di environment!',
   'database.err_supabase_env': 'SUPABASE_URL atau SUPABASE_KEY belum dikonfigurasi di environment!',
+
+  // ── Lang command ─────────────────────────────────────────
+  'lang.current':        '🌐 Bahasa aktifmu sekarang: *{lang}*',
+  'lang.changed':        '✅ Bahasamu berhasil diganti ke *{lang}*.',
+  'lang.not_found':      '❌ Locale *{lang}* tidak tersedia.\nLocale yang ada: {list}',
+  'lang.global_changed': '✅ Bahasa global bot diganti ke *{lang}* oleh owner.',
+  'lang.list':           '🌐 *Locale tersedia:*\n{list}\n\nGunakan: *.lang [kode]*',
+  'lang.reset':          '✅ Bahasa personalmu direset ke default global.',
+  // ── Lang command ─────────────────────────────────────────
+  'lang.current':       '🌐 Bahasa aktifmu sekarang: *{lang}*',
+  'lang.changed':       '✅ Bahasamu berhasil diganti ke *{lang}*.',
+  'lang.not_found':     '❌ Locale *{lang}* tidak tersedia.\nLocale yang ada: {list}',
+  'lang.global_changed':'✅ Bahasa global bot diganti ke *{lang}* oleh owner.',
+  'lang.list':          '🌐 *Locale tersedia:*\n{list}\n\nGunakan: *.lang [kode]*',
+  'lang.reset':         '✅ Bahasa personalmu direset ke default global.',
 };

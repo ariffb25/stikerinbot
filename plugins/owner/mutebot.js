@@ -1,6 +1,6 @@
-const handler = async (m, { text, args, command, isOwner, reply }) => {
+const handler = async (m, { text, args, command, isOwner, reply, tu }) => {
     if (!isOwner) {
-        return reply(global.t('owner.only'));
+        return reply(tu('owner.only'));
     }
 
     const chatId = m.chat;
@@ -14,21 +14,21 @@ const handler = async (m, { text, args, command, isOwner, reply }) => {
     // Logika unmute
     if (cmd === 'unmutebot' || action === 'off' || action === 'buka' || action === 'unmute') {
         if (!chatData.isMuted) {
-            return reply(global.t('mutebot.not_muted'));
+            return reply(tu('mutebot.not_muted'));
         }
         chatData.isMuted = false;
         global.db?.scheduleSave();
-        return reply(global.t('mutebot.unmuted'));
+        return reply(tu('mutebot.unmuted'));
     }
 
     // Logika mute
     if (cmd === 'mutebot' || action === 'on' || action === 'mute') {
         if (chatData.isMuted) {
-            return reply(global.t('mutebot.already_muted'));
+            return reply(tu('mutebot.already_muted'));
         }
         chatData.isMuted = true;
         global.db?.scheduleSave();
-        return reply(global.t('mutebot.muted'));
+        return reply(tu('mutebot.muted'));
     }
 };
 

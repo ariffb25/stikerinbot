@@ -1,6 +1,6 @@
 import { convertToWebp, addExif } from '../../lib/converter.js';
 
-const handler = async (m, { client, from, reply }) => {
+const handler = async (m, { client, from, reply, tu }) => {
     const q = m.quoted || m;
     let actualType = null;
 
@@ -11,7 +11,7 @@ const handler = async (m, { client, from, reply }) => {
     else if (q.msg?.mimetype?.startsWith('video/')) actualType = 'video';
 
     if (!actualType) {
-        return reply(global.t('error.no_media'));
+        return reply(tu('error.no_media'));
     }
 
     const buffer = await q.download();

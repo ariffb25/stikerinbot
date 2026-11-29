@@ -1,9 +1,9 @@
 import { unwrapMessage, getContentType } from 'zapo-js';
 import { downloadMedia, restoreMediaBuffers, loadMessageById } from '../../lib/simple.js';
 
-const handler = async (m, { client, from, reply }) => {
+const handler = async (m, { client, from, reply, tu }) => {
     if (!m.quoted) {
-        return reply(global.t('error.no_viewonce'));
+        return reply(tu('error.no_viewonce'));
     }
 
     try {
@@ -21,7 +21,7 @@ const handler = async (m, { client, from, reply }) => {
 
         if (imageMsg) {
             const buf = await downloadMedia(targetMsg, client);
-            const caption = imageMsg.caption ? `${global.t('rvo.unlocked_label')}\n\n${imageMsg.caption}` : global.t('rvo.unlocked_label');
+            const caption = imageMsg.caption ? `${tu('rvo.unlocked_label')}\n\n${imageMsg.caption}` : tu('rvo.unlocked_label');
             await client.sendMessage(sendChat, {
                 image: buf,
                 mimetype: imageMsg.mimetype || 'image/jpeg',
@@ -29,7 +29,7 @@ const handler = async (m, { client, from, reply }) => {
             }, { quoted: { key: m.key } });
         } else if (videoMsg) {
             const buf = await downloadMedia(targetMsg, client);
-            const caption = videoMsg.caption ? `${global.t('rvo.unlocked_label')}\n\n${videoMsg.caption}` : global.t('rvo.unlocked_label');
+            const caption = videoMsg.caption ? `${tu('rvo.unlocked_label')}\n\n${videoMsg.caption}` : tu('rvo.unlocked_label');
             await client.sendMessage(sendChat, {
                 video: buf,
                 mimetype: videoMsg.mimetype || 'video/mp4',
@@ -43,7 +43,7 @@ const handler = async (m, { client, from, reply }) => {
                 ptt: audioMsg.ptt || false
             }, { quoted: { key: m.key } });
         } else {
-            return reply(global.t('error.viewonce_media_not_found'));
+            return reply(tu('error.viewonce_media_not_found'));
         }
     } catch (err) {
         console.error('[RVO Error]', err);

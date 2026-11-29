@@ -9,6 +9,7 @@ import db from '../../lib/database.js';
 const execAsync = promisify(_exec).bind(cp);
 
 const handler = async (m, extra) => {
+    const tu = extra.tu || global.t;
     const { client, from, isOwner, reply } = extra;
     if (!isOwner) return;
 
@@ -17,16 +18,16 @@ const handler = async (m, extra) => {
     // ─── 1. SHELL COMMAND ($ <cmd>) ───────────────────────────────────────────
     if (text.startsWith('$')) {
         const cmd = text.slice(1).trim();
-        if (!cmd) return reply(global.t('eval.no_bash'));
+        if (!cmd) return reply(tu('eval.no_bash'));
 
         if (typeof m.react === 'function') { try { await m.react('⏳'); } catch (_) {} }
         try {
             const { stdout, stderr } = await execAsync(cmd, { timeout: 30000, maxBuffer: 1024 * 1024 });
-            const output = (stdout || stderr || global.t('exec.no_output')).trim();
-            await reply(global.t('eval.bash_result', { output: output.substring(0, 3000) }));
+            const output = (stdout || stderr || tu('exec.no_output')).trim();
+            await reply(tu('eval.bash_result', { output: output.substring(0, 3000) }));
             if (typeof m.react === 'function') { try { await m.react('✅'); } catch (_) {} }
         } catch (err) {
-            await reply(global.t('eval.bash_error', { error: (err.stdout || err.stderr || err.message).trim().substring(0, 3000) }));
+            await reply(tu('eval.bash_error', { error: (err.stdout || err.stderr || err.message).trim().substring(0, 3000) }));
             if (typeof m.react === 'function') { try { await m.react('❌'); } catch (_) {} }
         }
         return true;
@@ -36,7 +37,7 @@ const handler = async (m, extra) => {
     if (text.startsWith('>') || text.startsWith('=>')) {
         const isExplicitReturn = text.startsWith('=>');
         let code = isExplicitReturn ? text.slice(2).trim() : text.slice(1).trim();
-        if (!code) return reply(global.t('eval.no_code'));
+        if (!code) return reply(tu('eval.no_code'));
 
         const context = {
             m,
@@ -74,7 +75,7 @@ const handler = async (m, extra) => {
 
             await reply(output.substring(0, 3000));
         } catch (err) {
-            await reply(global.t('eval.eval_error', { error: err.stack || err.message }));
+            await reply(tu('eval.eval_error', { error: err.stack || err.message }));
         }
         return true;
     }

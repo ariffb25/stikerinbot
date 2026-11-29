@@ -6,7 +6,7 @@ const LINK_REGEX = /(https?:\/\/[^\s]+|chat\.whatsapp\.com\/[0-9A-Za-z]{15,}|wa\
  * Custom handler (bukan command): dijalankan untuk tiap pesan grup.
  * Menghapus link dari anggota non-admin saat antiLink aktif.
  */
-const handler = async (m, { client, reply }) => {
+const handler = async (m, { client, reply, tu = global.t }) => {
     if (!m.isGroup || m.key?.fromMe) return false;
 
     const chat = global.db?.data?.chats?.[m.chat];
@@ -43,7 +43,7 @@ const handler = async (m, { client, reply }) => {
         });
 
         await reply(
-            global.t('antilink.warn', { num: m.senderNumber }),
+            tu('antilink.warn', { num: m.senderNumber }),
             { mentions: [m.sender] }
         );
         return true;

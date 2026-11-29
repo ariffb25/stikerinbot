@@ -1,11 +1,11 @@
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const handler = async (m, { client, text, isOwner, reply }) => {
-    if (!isOwner) return reply(global.t('owner.only'));
+const handler = async (m, { client, text, isOwner, reply, tu }) => {
+    if (!isOwner) return reply(tu('owner.only'));
 
     const bcText = text.trim();
     if (!bcText && !m.quoted) {
-        return reply(global.t('bcg.usage'));
+        return reply(tu('bcg.usage'));
     }
 
     // Ambil daftar grup yang diikuti bot
@@ -33,10 +33,10 @@ const handler = async (m, { client, text, isOwner, reply }) => {
     groupList = groupList.filter(jid => !bcgBlacklist.includes(jid));
 
     if (groupList.length === 0) {
-        return reply(global.t('bcg.no_groups'));
+        return reply(tu('bcg.no_groups'));
     }
 
-    const header = global.t('bcg.header') + '\n\n';
+    const header = tu('bcg.header') + '\n\n';
     let success = 0;
     let failed = 0;
 
@@ -75,7 +75,7 @@ const handler = async (m, { client, text, isOwner, reply }) => {
         }
     }
 
-    await reply(global.t('bcg.result', { total: groupList.length, success, failed }));
+    await reply(tu('bcg.result', { total: groupList.length, success, failed }));
 };
 
 handler.command = ['bcg', 'broadcastgroup', 'bcgroup', 'bcgc'];

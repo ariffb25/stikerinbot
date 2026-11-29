@@ -6,17 +6,17 @@ import {
     invalidateGroupCache
 } from '../../lib/group_utils.js';
 
-const handler = async (m, { client, args, command, reply }) => {
+const handler = async (m, { client, args, command, reply, tu }) => {
     if (!m.isGroup) {
-        return reply(global.t('error.group_only'));
+        return reply(tu('error.group_only'));
     }
 
     const access = await resolveGroupAccess(client, m);
     if (!access.isAdmin && !m.isOwner) {
-        return reply(global.t('error.admin_only'));
+        return reply(tu('error.admin_only'));
     }
     if (!access.isBotAdmin && !m.isOwner) {
-        return reply(global.t('error.bot_not_admin'));
+        return reply(tu('error.bot_not_admin'));
     }
 
     const cmd = (command || '').toLowerCase();
@@ -32,11 +32,11 @@ const handler = async (m, { client, args, command, reply }) => {
                 const target = targetJid || (args[0] ? resolveTarget(m, args[0]) : '');
                 const n = target ? numFromJid(target) : '';
                 if (!target || !n || n.length < 8) {
-                    return reply(global.t('member.add_invalid'));
+                    return reply(tu('member.add_invalid'));
                 }
 
                 if (findParticipantByJid(access.meta, target)) {
-                    return reply(global.t('member.add_already_in', { n }));
+                    return reply(tu('member.add_already_in', { n }));
                 }
 
                 const results = await client.group.addParticipants(m.chat, [target]);
@@ -46,7 +46,7 @@ const handler = async (m, { client, args, command, reply }) => {
 
                 if (statusCode === 200 || res?.status === 'ok') {
                     invalidateGroupCache(m.chat);
-                    return reply(global.t('member.add_success', { n }));
+                    return reply(tu('member.add_success', { n }));
                 }
 
                 if (statusCode === 403) {
@@ -57,89 +57,89 @@ const handler = async (m, { client, args, command, reply }) => {
                         if (codeStr) inviteLink = `https://chat.whatsapp.com/${codeStr}`;
                     } catch (_) {}
 
-                    const groupName = access.meta?.subject || global.t('common.group_default');
+                    const groupName = access.meta?.subject || tu('common.group_default');
                     let sentPrivate = false;
 
                     if (inviteLink) {
                         try {
                             await client.sendMessage(target, {
-                                text: global.t('member.invite_dm', { group: groupName, link: inviteLink })
+                                text: tu('member.invite_dm', { group: groupName, link: inviteLink })
                             });
                             sentPrivate = true;
                         } catch (_) {}
                     }
 
                     if (sentPrivate) {
-                        return reply(global.t('member.add_privacy_sent', { n }));
+                        return reply(tu('member.add_privacy_sent', { n }));
                     } else if (inviteLink) {
-                        return reply(global.t('member.add_privacy_link', { n, link: inviteLink }));
+                        return reply(tu('member.add_privacy_link', { n, link: inviteLink }));
                     } else {
-                        return reply(global.t('member.add_privacy_nolink', { n }));
+                        return reply(tu('member.add_privacy_nolink', { n }));
                     }
                 }
 
                 if (statusCode === 408) {
-                    return reply(global.t('member.add_recently_left', { n }));
+                    return reply(tu('member.add_recently_left', { n }));
                 }
 
                 if (statusCode === 409) {
-                    return reply(global.t('member.add_already_in', { n }));
+                    return reply(tu('member.add_already_in', { n }));
                 }
 
                 if (statusCode === 401) {
-                    return reply(global.t('member.add_blocked', { n }));
+                    return reply(tu('member.add_blocked', { n }));
                 }
 
                 if (statusCode === 400) {
-                    return reply(global.t('member.add_invalid_number', { n }));
+                    return reply(tu('member.add_invalid_number', { n }));
                 }
 
-                throw new Error(global.t('member.err_add_failed', { n, code: statusCode }));
+                throw new Error(tu('member.err_add_failed', { n, code: statusCode }));
             }
 
             case 'kick':
             case 'tendang': {
-                if (!targetAddr) return reply(global.t('member.kick_no_target'));
+                if (!targetAddr) return reply(tu('member.kick_no_target'));
                 if (targetPart && (targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply(global.t('member.kick_is_admin'));
+                    return reply(tu('member.kick_is_admin'));
                 }
                 const res = await client.group.removeParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(global.t('member.err_kick_failed', { n: targetNum, code: result.code || result.status }));
+                    throw new Error(tu('member.err_kick_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
-                return reply(global.t('member.kick_success', { n: targetNum }));
+                return reply(tu('member.kick_success', { n: targetNum }));
             }
 
             case 'promote':
             case 'naik': {
-                if (!targetAddr) return reply(global.t('member.promote_no_target'));
+                if (!targetAddr) return reply(tu('member.promote_no_target'));
                 if (targetPart && (targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply(global.t('member.promote_already'));
+                    return reply(tu('member.promote_already'));
                 }
                 const res = await client.group.promoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(global.t('member.err_promote_failed', { n: targetNum, code: result.code || result.status }));
+                    throw new Error(tu('member.err_promote_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
-                return reply(global.t('member.promote_success', { n: targetNum }));
+                return reply(tu('member.promote_success', { n: targetNum }));
             }
 
             case 'demote':
             case 'turun': {
-                if (!targetAddr) return reply(global.t('member.demote_no_target'));
+                if (!targetAddr) return reply(tu('member.demote_no_target'));
                 if (targetPart && !(targetPart.isAdmin || targetPart.isSuperAdmin)) {
-                    return reply(global.t('member.demote_not_admin'));
+                    return reply(tu('member.demote_not_admin'));
                 }
                 const res = await client.group.demoteParticipants(m.chat, [targetAddr]);
                 const result = Array.isArray(res) && res.length > 0 ? res[0] : null;
                 if (result && result.status !== 'ok' && result.code !== 200) {
-                    throw new Error(global.t('member.err_demote_failed', { n: targetNum, code: result.code || result.status }));
+                    throw new Error(tu('member.err_demote_failed', { n: targetNum, code: result.code || result.status }));
                 }
                 invalidateGroupCache(m.chat);
-                return reply(global.t('member.demote_success', { n: targetNum }));
+                return reply(tu('member.demote_success', { n: targetNum }));
             }
         }
     } catch (e) {

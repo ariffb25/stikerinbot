@@ -38,7 +38,7 @@ const calculateCpuTimes = (cpus) => {
   });
 };
 
-const handler = async (m, { reply }) => {
+const handler = async (m, { reply, tu }) => {
   // OS Subsystem
   const hostname = os.hostname();
   const platform = os.platform();
@@ -168,69 +168,69 @@ const handler = async (m, { reply }) => {
     .join(', ');
 
   // Message Assembly
-  let text = `${global.t('srv.server_info')}\n`;
-  text += global.t('srv.hostname', { v: hostname }) + '\n';
-  text += global.t('srv.user', { v: userInfo.username || '-' }) + '\n';
+  let text = `${tu('srv.server_info')}\n`;
+  text += tu('srv.hostname', { v: hostname }) + '\n';
+  text += tu('srv.user', { v: userInfo.username || '-' }) + '\n';
   const euidS = euid !== null && euid !== uid ? ` (EUID: ${euid})` : '';
   const egidS = egid !== null && egid !== gid ? ` (EGID: ${egid})` : '';
-  text += global.t('srv.uid_gid', { uid: uid ?? '-', euid: euidS, gid: gid ?? '-', egid: egidS }) + '\n';
-  if (groups && groups.length > 0) text += global.t('srv.supp_groups', { v: groups.join(', ') }) + '\n';
-  text += global.t('srv.tz_locale', { tz, locale }) + '\n';
-  text += global.t('srv.platform', { v: `${platform} (${arch}, ${endian || 'LE'}, ${reportHeader.wordSize || 64}-bit)` }) + '\n';
-  text += global.t('srv.os', { v: `${type} ${release}` }) + '\n';
-  if (osVer) text += global.t('srv.kernel', { v: osVer }) + '\n';
-  if (reportHeader.glibcVersionRuntime) text += global.t('srv.glibc', { v: reportHeader.glibcVersionRuntime }) + '\n';
-  text += global.t('srv.interfaces', { v: ifaceList.join(', ') || '-' }) + '\n';
-  text += global.t('srv.ram_server', { used: formatBytes(usedMem), total: formatBytes(totalMem), pct: ((usedMem / (totalMem || 1)) * 100).toFixed(2) }) + '\n';
-  text += global.t('srv.free_ram', { v: formatBytes(freeMem) }) + '\n';
-  text += global.t('srv.server_uptime', { v: formatDuration(sysUptime) }) + '\n';
-  text += global.t('srv.bot_uptime', { v: formatDuration(botUptime) }) + '\n';
-  text += global.t('srv.load_avg', { v: loadAvg }) + '\n';
-  text += global.t('srv.parallelism', { v: parallelism }) + '\n';
-  text += global.t('srv.process_priority', { v: processPriority }) + '\n';
-  text += global.t('srv.pid', { pid: process.pid, ppid: process.ppid }) + '\n\n';
+  text += tu('srv.uid_gid', { uid: uid ?? '-', euid: euidS, gid: gid ?? '-', egid: egidS }) + '\n';
+  if (groups && groups.length > 0) text += tu('srv.supp_groups', { v: groups.join(', ') }) + '\n';
+  text += tu('srv.tz_locale', { tz, locale }) + '\n';
+  text += tu('srv.platform', { v: `${platform} (${arch}, ${endian || 'LE'}, ${reportHeader.wordSize || 64}-bit)` }) + '\n';
+  text += tu('srv.os', { v: `${type} ${release}` }) + '\n';
+  if (osVer) text += tu('srv.kernel', { v: osVer }) + '\n';
+  if (reportHeader.glibcVersionRuntime) text += tu('srv.glibc', { v: reportHeader.glibcVersionRuntime }) + '\n';
+  text += tu('srv.interfaces', { v: ifaceList.join(', ') || '-' }) + '\n';
+  text += tu('srv.ram_server', { used: formatBytes(usedMem), total: formatBytes(totalMem), pct: ((usedMem / (totalMem || 1)) * 100).toFixed(2) }) + '\n';
+  text += tu('srv.free_ram', { v: formatBytes(freeMem) }) + '\n';
+  text += tu('srv.server_uptime', { v: formatDuration(sysUptime) }) + '\n';
+  text += tu('srv.bot_uptime', { v: formatDuration(botUptime) }) + '\n';
+  text += tu('srv.load_avg', { v: loadAvg }) + '\n';
+  text += tu('srv.parallelism', { v: parallelism }) + '\n';
+  text += tu('srv.process_priority', { v: processPriority }) + '\n';
+  text += tu('srv.pid', { pid: process.pid, ppid: process.ppid }) + '\n\n';
 
-  text += `\n${global.t('srv.runtime_versions')}\n`;
-  text += global.t('srv.engine', { v: typeof process.versions.bun !== 'undefined' ? `Bun v${process.versions.bun}` : `Node.js ${process.version}` }) + '\n';
-  text += global.t('srv.node_api', { v: compVers.node || process.versions.node || '-' }) + '\n';
-  text += global.t('srv.v8', { v: compVers.v8 || process.versions.v8 || '-' }) + '\n';
-  text += global.t('srv.typescript', { v: compVers.typescript || '-', napi: process.versions.napi || '-' }) + '\n';
-  text += global.t('srv.sqlite', { v: compVers.sqlite || process.versions.sqlite || '-' }) + '\n';
-  text += global.t('srv.openssl', { v: compVers.openssl || process.versions.openssl || '-' }) + '\n';
-  text += global.t('srv.libuv', { v: compVers.uv || process.versions.uv || '-' }) + '\n';
-  text += global.t('srv.icu', { icu: compVers.icu || '-', unicode: compVers.unicode || '-' }) + '\n\n';
+  text += `\n${tu('srv.runtime_versions')}\n`;
+  text += tu('srv.engine', { v: typeof process.versions.bun !== 'undefined' ? `Bun v${process.versions.bun}` : `Node.js ${process.version}` }) + '\n';
+  text += tu('srv.node_api', { v: compVers.node || process.versions.node || '-' }) + '\n';
+  text += tu('srv.v8', { v: compVers.v8 || process.versions.v8 || '-' }) + '\n';
+  text += tu('srv.typescript', { v: compVers.typescript || '-', napi: process.versions.napi || '-' }) + '\n';
+  text += tu('srv.sqlite', { v: compVers.sqlite || process.versions.sqlite || '-' }) + '\n';
+  text += tu('srv.openssl', { v: compVers.openssl || process.versions.openssl || '-' }) + '\n';
+  text += tu('srv.libuv', { v: compVers.uv || process.versions.uv || '-' }) + '\n';
+  text += tu('srv.icu', { icu: compVers.icu || '-', unicode: compVers.unicode || '-' }) + '\n\n';
 
-  text += `\n${global.t('srv.memory_usage')}\n`;
-  text += global.t('srv.mem_rss', { v: formatBytes(fastRss) }) + '\n';
-  text += global.t('srv.mem_heap_total', { v: formatBytes(mem.heapTotal) }) + '\n';
-  text += global.t('srv.mem_heap_used', { v: formatBytes(mem.heapUsed) }) + '\n';
-  text += global.t('srv.mem_external', { v: formatBytes(mem.external) }) + '\n';
-  text += global.t('srv.mem_array_buffers', { v: formatBytes(mem.arrayBuffers) }) + '\n';
-  if (procAvailMem) text += global.t('srv.mem_proc_avail', { v: formatBytes(procAvailMem) }) + '\n';
-  if (procConstrainedMem) text += global.t('srv.mem_constrained', { v: formatBytes(procConstrainedMem) }) + '\n';
-  if (heap.heap_size_limit) text += global.t('srv.mem_heap_limit', { v: formatBytes(heap.heap_size_limit) }) + '\n';
-  if (heap.peak_malloced_memory) text += global.t('srv.mem_peak', { v: formatBytes(heap.peak_malloced_memory) }) + '\n';
+  text += `\n${tu('srv.memory_usage')}\n`;
+  text += tu('srv.mem_rss', { v: formatBytes(fastRss) }) + '\n';
+  text += tu('srv.mem_heap_total', { v: formatBytes(mem.heapTotal) }) + '\n';
+  text += tu('srv.mem_heap_used', { v: formatBytes(mem.heapUsed) }) + '\n';
+  text += tu('srv.mem_external', { v: formatBytes(mem.external) }) + '\n';
+  text += tu('srv.mem_array_buffers', { v: formatBytes(mem.arrayBuffers) }) + '\n';
+  if (procAvailMem) text += tu('srv.mem_proc_avail', { v: formatBytes(procAvailMem) }) + '\n';
+  if (procConstrainedMem) text += tu('srv.mem_constrained', { v: formatBytes(procConstrainedMem) }) + '\n';
+  if (heap.heap_size_limit) text += tu('srv.mem_heap_limit', { v: formatBytes(heap.heap_size_limit) }) + '\n';
+  if (heap.peak_malloced_memory) text += tu('srv.mem_peak', { v: formatBytes(heap.peak_malloced_memory) }) + '\n';
 
   if (resUsage) {
-    text += `\n${global.t('srv.resource_metrics')}\n`;
-    text += global.t('srv.cpu_user_sys', { user: (resUsage.userCPUTime / 1000).toFixed(2), sys: (resUsage.systemCPUTime / 1000).toFixed(2) }) + '\n';
-    text += global.t('srv.max_rss', { v: formatBytes(resUsage.maxRSS * 1024) }) + '\n';
-    text += global.t('srv.page_faults', { minor: resUsage.minorPageFault, major: resUsage.majorPageFault }) + '\n';
-    text += global.t('srv.context_switches', { vol: resUsage.voluntaryContextSwitches, invol: resUsage.involuntaryContextSwitches }) + '\n';
+    text += `\n${tu('srv.resource_metrics')}\n`;
+    text += tu('srv.cpu_user_sys', { user: (resUsage.userCPUTime / 1000).toFixed(2), sys: (resUsage.systemCPUTime / 1000).toFixed(2) }) + '\n';
+    text += tu('srv.max_rss', { v: formatBytes(resUsage.maxRSS * 1024) }) + '\n';
+    text += tu('srv.page_faults', { minor: resUsage.minorPageFault, major: resUsage.majorPageFault }) + '\n';
+    text += tu('srv.context_switches', { vol: resUsage.voluntaryContextSwitches, invol: resUsage.involuntaryContextSwitches }) + '\n';
   }
 
-  text += `\n${global.t('srv.total_cpu_usage')}\n`;
-  text += global.t('srv.cpu_line', { model: cpuModel, speed: cpuSpeed }) + '\n';
+  text += `\n${tu('srv.total_cpu_usage')}\n`;
+  text += tu('srv.cpu_line', { model: cpuModel, speed: cpuSpeed }) + '\n';
   for (const k of ['user', 'nice', 'sys', 'idle', 'irq']) {
-    text += global.t('srv.cpu_usage_row', { key: k, val: avgCpu[k] }) + '\n';
+    text += tu('srv.cpu_usage_row', { key: k, val: avgCpu[k] }) + '\n';
   }
   text += '\n';
 
-  text += `${global.t('srv.cpu_cores', { n: cpus.length })}\n`;
+  text += `${tu('srv.cpu_cores', { n: cpus.length })}\n`;
   text += cpus
     .map((c, i) =>
-      global.t('srv.core', { i: i + 1, model: c.model, speed: c.speed }) + '\n' +
-      ['user', 'nice', 'sys', 'idle', 'irq'].map(k => global.t('srv.cpu_usage_row', { key: k, val: c[k] })).join('\n')
+      tu('srv.core', { i: i + 1, model: c.model, speed: c.speed }) + '\n' +
+      ['user', 'nice', 'sys', 'idle', 'irq'].map(k => tu('srv.cpu_usage_row', { key: k, val: c[k] })).join('\n')
     )
     .join('\n\n');
 

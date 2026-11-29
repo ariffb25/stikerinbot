@@ -1,13 +1,13 @@
-const handler = async (m, { client, from, reply }) => {
+const handler = async (m, { client, from, reply, tu }) => {
     const ownerList = Array.isArray(global.owner) ? global.owner : [];
     const ownerNum = ownerList[0];
 
     if (!ownerNum) {
-        return reply(global.t('owner.not_configured'));
+        return reply(tu('owner.not_configured'));
     }
 
     const cleanNum = String(ownerNum).replace(/[^0-9]/g, '');
-    const displayName = global.t('common.owner_card');
+    const displayName = tu('common.owner_card');
     const vcard = 'BEGIN:VCARD\n'
         + 'VERSION:3.0\n'
         + `FN:${displayName}\n`
@@ -24,7 +24,7 @@ const handler = async (m, { client, from, reply }) => {
         }, { quoted: { key: m.key } });
     } catch (err) {
         console.error('[Owner Contact Error]', err.message);
-        await reply(global.t('owner.contact_fallback', { num: cleanNum }));
+        await reply(tu('owner.contact_fallback', { num: cleanNum }));
     }
 };
 

@@ -1,4 +1,4 @@
-const handler = async (m, { client, text, command, reply }) => {
+const handler = async (m, { client, text, command, reply, tu }) => {
     const targetMsg = m.quoted ? m.quoted : m;
         const mtype = targetMsg.mtype || '';
         const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
@@ -16,11 +16,11 @@ const handler = async (m, { client, text, command, reply }) => {
         let contentToSend;
 
         if (isImage || isVideo || isAudio) {
-            await reply(global.t('upsw.downloading'));
+            await reply(tu('upsw.downloading'));
             const mediaBuf = await targetMsg.download();
 
             if (!mediaBuf || !mediaBuf.length) {
-                return reply(global.t('upsw.empty_media'));
+                return reply(tu('upsw.empty_media'));
             }
 
             const caption = text ? text.trim() : (targetMsg.text || '');
@@ -48,7 +48,7 @@ const handler = async (m, { client, text, command, reply }) => {
             // Text status
             const statusText = (text || m.quoted?.text || '').trim();
             if (!statusText) {
-                return reply(global.t('upsw.usage'));
+                return reply(tu('upsw.usage'));
             }
 
             contentToSend = {
@@ -62,7 +62,7 @@ const handler = async (m, { client, text, command, reply }) => {
         });
 
         const msgId = res?.messageId || res?.key?.id || '';
-        return reply(global.t('upsw.success', { msg_id: msgId ? global.t('upsw.status_id', { id: msgId }) : '', n: recipients.length }));
+        return reply(tu('upsw.success', { msg_id: msgId ? tu('upsw.status_id', { id: msgId }) : '', n: recipients.length }));
 };
 
 handler.help = ['upsw [teks/reply media]'];

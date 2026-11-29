@@ -1,4 +1,4 @@
-const handler = async (m, { reply }) => {
+const handler = async (m, { reply, tu }) => {
     const users = global.db?.data?.users || {};
 
     const filtered = Object.entries(users).filter(([jid]) => {
@@ -9,7 +9,7 @@ const handler = async (m, { reply }) => {
     });
 
     if (filtered.length === 0) {
-        return reply(global.t('lb.empty'));
+        return reply(tu('lb.empty'));
     }
 
     const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
@@ -23,20 +23,20 @@ const handler = async (m, { reply }) => {
     });
 
     const top10 = filtered.slice(0, 10);
-    let txt = global.t('lb.header') + '\n\n';
+    let txt = tu('lb.header') + '\n\n';
 
     top10.forEach(([jid, u], index) => {
         let name = (u.name || '').trim();
         if (!name || /^\+?\d+$/.test(name.replace(/[^0-9]/g, '')) || name.includes('@')) {
-            name = global.t('lb.anon', { n: index + 1 });
+            name = tu('lb.anon', { n: index + 1 });
         }
         const expStr = Number(u.exp || 0).toLocaleString('id-ID');
 
         txt += `${medals[index]} *${name}*\n`;
-        txt += `   ${global.t('lb.row', { level: u.level || 1, exp: expStr })}\n\n`;
+        txt += `   ${tu('lb.row', { level: u.level || 1, exp: expStr })}\n\n`;
     });
 
-    txt += global.t('lb.footer');
+    txt += tu('lb.footer');
     await reply(txt.trim());
 };
 

@@ -23,20 +23,20 @@ async function getAvailableTags() {
     return [];
 }
 
-const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner }) => {
+const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner, tu }) => {
     const subCmd = (args[0] || '').toLowerCase();
 
     // 1. Tag List Command
     if (subCmd === 'tags' || subCmd === 'list') {
         const tags = await getAvailableTags();
-        if (!tags.length) throw new Error(global.t('waifu.tag_fetch_fail'));
+        if (!tags.length) throw new Error(tu('waifu.tag_fetch_fail'));
 
-        let txt = global.t('waifu.tag_list_header') + '\n\n';
+        let txt = tu('waifu.tag_list_header') + '\n\n';
         for (const t of tags) {
-            txt += global.t('waifu.tag_row', { slug: t.slug, count: t.imageCount.toLocaleString('id-ID') }) + '\n';
+            txt += tu('waifu.tag_row', { slug: t.slug, count: t.imageCount.toLocaleString('id-ID') }) + '\n';
             if (t.description) txt += `  _${t.description}_\n`;
         }
-        txt += `\n` + global.t('waifu.usage', { prefix: usedPrefix });
+        txt += `\n` + tu('waifu.usage', { prefix: usedPrefix });
         return reply(txt.trim());
     }
 
@@ -55,7 +55,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
     if (isNsfw && m.isGroup && !isOwner) {
         const chatData = global.db?.data?.chats?.[m.chat];
         if (!chatData?.nsfw) {
-            return reply(global.t('waifu.nsfw_disabled'));
+            return reply(tu('waifu.nsfw_disabled'));
         }
     }
 
@@ -75,21 +75,21 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
 
         const items = res.data?.items;
         if (!items || !items.length) {
-            return reply(global.t('waifu.not_found', { tag: targetTag || 'semua', nsfw: isNsfw ? 'Ya' : 'Tidak', prefix: usedPrefix }));
+            return reply(tu('waifu.not_found', { tag: targetTag || 'semua', nsfw: isNsfw ? 'Ya' : 'Tidak', prefix: usedPrefix }));
         }
 
         const img = items[0];
-        const artist = img.artists?.[0]?.name || global.t('waifu.unknown_artist');
+        const artist = img.artists?.[0]?.name || tu('waifu.unknown_artist');
         const artistUrl = img.artists?.[0]?.pixiv || img.artists?.[0]?.twitter || img.source || '-';
         const tagNames = (img.tags || []).map(t => `#${t.slug}`).join(' ') || '#waifu';
 
-        const caption = global.t('waifu.caption', {
+        const caption = tu('waifu.caption', {
             id: img.id,
             artist,
             width: img.width,
             height: img.height,
             ext: img.extension || '.jpg',
-            nsfw: img.isNsfw ? global.t('waifu.nsfw_yes') : global.t('waifu.nsfw_no'),
+            nsfw: img.isNsfw ? tu('waifu.nsfw_yes') : tu('waifu.nsfw_no'),
             tags: tagNames,
             source: artistUrl,
             prefix: usedPrefix,
@@ -102,7 +102,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
 
     } catch (err) {
         if (err.response?.status === 404 || err.response?.data?.totalCount === 0) {
-            return reply(global.t('waifu.not_found_simple', { tag: targetTag }));
+            return reply(tu('waifu.not_found_simple', { tag: targetTag }));
         }
         throw err;
     }

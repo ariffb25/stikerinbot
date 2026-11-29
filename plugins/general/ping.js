@@ -1,7 +1,7 @@
 import os from 'os';
 import { performance } from 'perf_hooks';
 
-const handler = async (m) => {
+const handler = async (m, { tu = global.t } = {}) => {
   const config = {
     database: {
       type: process.env.DB_DRIVER || 'sqlite'
@@ -23,7 +23,7 @@ const handler = async (m) => {
   const memUsage = (process.memoryUsage().rss / 1024 / 1024).toFixed(2);
   const latency = (performance.now() - start).toFixed(2);
 
-  await m.reply(global.t('ping.message', {
+  await m.reply(tu('ping.message', {
     latency,
     d: days, h: hours, m: minutes, s: seconds,
     runtime,

@@ -1,20 +1,20 @@
 import { getSpotify } from '../../lib/spotify.js';
 
-const handler = async (m, { client, from, text, usedPrefix, command, reply }) => {
+const handler = async (m, { client, from, text, usedPrefix, command, reply, tu }) => {
     let input = (text || '').trim();
     if (!input && m.quoted) {
         input = (m.quoted.text || m.quoted.caption || '').trim();
     }
 
     if (!input) {
-        return reply(global.t('downloader.spotify_no_input', { prefix: usedPrefix || '.', cmd: command }));
+        return reply(tu('downloader.spotify_no_input', { prefix: usedPrefix || '.', cmd: command }));
     }
 
     const quotedMsg = { key: m.key };
 
     const track = await getSpotify(input);
 
-    const caption = global.t('downloader.spotify_caption', {
+    const caption = tu('downloader.spotify_caption', {
         title: track.title || '-',
         artist: track.artist || '-',
         duration: track.duration || '-',
