@@ -66,7 +66,7 @@ const handler = async (m, { client, text, command, reply, tu }) => {
 };
 
 handler.help = ['getpp [@user/reply]', 'getbio [@user/reply]'];
-handler.tags = ['tools'];
+handler.tags = ['user'];
 handler.command = ['getpp', 'pp', 'getbio', 'bio', 'about'];
 handler.desc = 'Ambil foto profil HD dan teks bio asli WhatsApp pengguna';
 

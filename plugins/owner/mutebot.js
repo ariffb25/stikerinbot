@@ -34,7 +34,7 @@ const handler = async (m, { text, args, command, isOwner, reply, tu }) => {
 
 handler.command = ['mutebot', 'unmutebot'];
 handler.help = ['mutebot', 'unmutebot'];
-handler.tags = ['tools'];
+handler.tags = ['owner'];
 handler.desc = 'Membungkam / mengaktifkan respon bot di grup atau chat pribadi';
 handler.owner = true;
 

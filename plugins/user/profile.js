@@ -32,6 +32,6 @@ const handler = async (m, { isOwner, reply, tu }) => {
 
 handler.command = ['profile', 'me', 'level', 'exp'];
 handler.help = ['profile'];
-handler.tags = ['tools'];
+handler.tags = ['user'];
 handler.desc = 'Cek level, EXP, dan profil pengguna';
 export default handler;

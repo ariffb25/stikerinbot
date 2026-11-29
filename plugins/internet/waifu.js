@@ -110,7 +110,7 @@ const handler = async (m, { client, from, reply, text, args, usedPrefix, isOwner
 
 handler.command = ['waifu', 'waifubest'];
 handler.help = ['waifu [tag]', 'waifu nsfw [tag]', 'waifu tags'];
-handler.tags = ['anime', 'tools'];
+handler.tags = ['internet'];
 handler.desc = 'Ambil gambar anime/waifu acak dari archive Waifu.best';
 
 export default handler;

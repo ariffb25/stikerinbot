@@ -56,4 +56,5 @@ const handler = async (m, { client, reply, tu = global.t }) => {
 };
 
 handler.custom = true;
+handler.tags = ['group'];
 export default handler;

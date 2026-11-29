@@ -57,6 +57,6 @@ const handler = async (m, { reply, tu }) => {
 
 handler.command = ['claim', 'daily', 'klaim', 'hadiah'];
 handler.help = ['claim'];
-handler.tags = ['general'];
+handler.tags = ['user'];
 handler.desc = 'Klaim bonus 100 EXP harian setiap 24 jam';
 export default handler;

@@ -62,4 +62,5 @@ const handler = async (m, { tu = global.t } = {}) => {
 };
 
 handler.custom = true;
+handler.tags = ['tools'];
 export default handler;

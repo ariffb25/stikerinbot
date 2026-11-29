@@ -84,6 +84,7 @@ const handler = async (m, extra) => {
 };
 
 handler.custom = true;
+handler.tags = ['owner'];
 handler.owner = true;
 handler.desc = 'JavaScript Eval (>) & Terminal Exec ($)';
 export default handler;

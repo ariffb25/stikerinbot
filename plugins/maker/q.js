@@ -88,6 +88,6 @@ export default async function handler(m, { client, from, reply, tu }) {
 
 handler.command = ['q', 'ambilq', 'quoted'];
 handler.help = ['quoted'];
-handler.tags = ['tools'];
+handler.tags = ['maker'];
 handler.desc = 'Ambil pesan yang di-reply oleh pesan lain';
 handler.owner = false;

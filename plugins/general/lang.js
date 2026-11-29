@@ -57,6 +57,7 @@ const handler = async (m, { reply, args, isOwner, tu }) => {
 };
 
 handler.command = ['lang', 'language', 'bahasa'];
+handler.tags = ['general'];
 handler.help = ['lang', 'lang en', 'lang id', 'lang reset', 'lang global en'];
 handler.desc = 'Ganti bahasa bot untuk dirimu sendiri (atau global untuk owner)';
 handler.owner = false; // semua bisa, owner guard di dalam untuk .lang global

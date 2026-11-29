@@ -78,6 +78,6 @@ const handler = async (m, extra) => {
 
 handler.command = ['on', 'off'];
 handler.help = ['on <fitur>', 'off <fitur>'];
-handler.tags = ['tools'];
+handler.tags = ['owner'];
 handler.desc = 'Nyalakan/matikan fitur (grup, bot, status, autoread, anticall)';
 export default handler;

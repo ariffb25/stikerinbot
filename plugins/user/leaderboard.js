@@ -42,6 +42,6 @@ const handler = async (m, { reply, tu }) => {
 
 handler.command = ['lb', 'leaderboard', 'top', 'rank', 'toprank', 'toplevel', 'lblevel'];
 handler.help = ['leaderboard'];
-handler.tags = ['general'];
+handler.tags = ['user'];
 handler.desc = 'Menampilkan 10 pengguna peringkat level & EXP tertinggi';
 export default handler;

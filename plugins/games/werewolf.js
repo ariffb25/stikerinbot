@@ -253,7 +253,7 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
 
 handler.command = ['ww', 'werewolf'];
 handler.help = ['werewolf'];
-handler.tags = ['game'];
+handler.tags = ['games'];
 handler.desc = 'Game Werewolf (WW) interaktif khusus grup';
 
 handler.owner = false;
