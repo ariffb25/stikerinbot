@@ -456,6 +456,8 @@ export default {
   'error.report_time':        '🕒 *Waktu:* {time} WIB\n\n',
   'error.report_error':       '⚠️ *Error:*\n{msg}',
   'error.report_stack':       '\n\n📋 *Stack:*\n```\n{stack}\n```',
+  'error.upload_failed':      '⚠️ Gagal mengunggah media ke WhatsApp (status: {code}).',
+  'error.upload_too_large':   '⚠️ Media terlalu besar untuk dikirim ke WhatsApp (status: {code}).',
   'guard.banned_info':        '🚫 *AKUN DIBANNED!*\n\nAkun Anda sedang dalam status banned.',
   'guard.banned_expiry':      '\n⏳ *Sisa Hukuman:* {days} Hari lagi (hingga {date}).\nAkun akan otomatis dibuka setelah masa banned selesai.',
   'guard.banned_contact':     '\n\nSilakan hubungi Owner bot untuk informasi pembukaan status banned.',

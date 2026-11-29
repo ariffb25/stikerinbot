@@ -454,6 +454,8 @@ export default {
   'error.report_time':        '🕒 *Time:* {time} WIB\n\n',
   'error.report_error':       '⚠️ *Error:*\n{msg}',
   'error.report_stack':       '\n\n📋 *Stack:*\n```\n{stack}\n```',
+  'error.upload_failed':      '⚠️ Failed to upload media to WhatsApp (status: {code}).',
+  'error.upload_too_large':   '⚠️ Media is too large to send on WhatsApp (status: {code}).',
   'guard.banned_info':        '🚫 *ACCOUNT BANNED!*\n\nYour account is currently banned.',
   'guard.banned_expiry':      '\n⏳ *Time Left:* {days} more days (until {date}).\nYour account will be unbanned automatically when the ban ends.',
   'guard.banned_contact':     '\n\nPlease contact the bot Owner for ban status information.',
