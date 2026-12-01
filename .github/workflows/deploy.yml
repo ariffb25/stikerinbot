@@ -41,8 +41,7 @@ jobs:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       REPO_DIR: /home/ftwr/stikerinbot
-      TMUXP_CONFIG: /home/ftwr/.config/tmuxp/bot-wa.yaml
-      SESSION: bot-wa
+      PM2_APP: ambatron
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,11 +69,10 @@ jobs:
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \
               "$DEPLOY_USER@$DEPLOY_HOST" \
-              "REPO_DIR='$REPO_DIR' TMUXP_CONFIG='$TMUXP_CONFIG' bash -s" <<'REMOTE'
+              "REPO_DIR='$REPO_DIR' PM2_APP='$PM2_APP' bash -s" <<'REMOTE'
           set -euo pipefail
-          # SSH non-interaktif tidak membaca .profile: bun dan tmuxp (pip --user)
-          # tidak ada di PATH.
-          export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
+          # SSH non-interaktif tidak membaca .profile: bun tidak ada di PATH.
+          export PATH="$HOME/.bun/bin:$PATH"
           cd "$REPO_DIR"
 
           # Sumber kebenaran adalah git, bukan isi disk VPS. Perubahan manual
@@ -85,28 +83,38 @@ jobs:
           git reset --hard origin/main
           bun install --frozen-lockfile
 
-          # tmuxp -y membunuh session lama lalu membuat ulang. `bun start` di
-          # pane baru otomatis jalan lagi, jadi tidak perlu send-keys.
-          tmuxp load -d -y "$TMUXP_CONFIG"
+          # startOrReload: kalau proses sudah terdaftar, restart di tempat;
+          # kalau belum, start baru. `pm2 restart` biasa gagal untuk aplikasi
+          # yang belum pernah didaftarkan.
+          pm2 startOrReload ecosystem.config.cjs --update-env
+          # Simpan daftar proses supaya `pm2 resurrect` saat boot tahu harus
+          # menyalakan apa (butuh `pm2 startup` sekali, di luar CI).
+          pm2 save
           REMOTE
 
       # Deploy yang "sukses" padahal prosesnya mati lebih buruk daripada deploy
       # yang gagal: VPS diam-diam menjalankan commit lama.
-      - name: Verifikasi VPS di commit yang sama
+      - name: Verifikasi VPS di commit yang sama & proses online
         if: env.DEPLOY_HOST != ''
         env:
           EXPECTED: ${{ github.sha }}
         run: |
-          actual=$(ssh -i ~/.ssh/id_deploy \
+          remote=$(ssh -i ~/.ssh/id_deploy \
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \
               "$DEPLOY_USER@$DEPLOY_HOST" \
-              "cd '$REPO_DIR' && git rev-parse HEAD && tmux has-session -t '$SESSION' && echo SESSION_OK")
-          echo "$actual"
-          echo "$actual" | grep -q "^$EXPECTED$" \
+              "cd '$REPO_DIR' && git rev-parse HEAD && pm2 jlist")
+          head=$(echo "$remote" | head -1)
+          echo "HEAD di VPS: $head"
+          echo "$head" | grep -q "^$EXPECTED$" \
             || { echo "::error::VPS tidak di commit $EXPECTED"; exit 1; }
-          echo "$actual" | grep -q SESSION_OK \
-            || { echo "::error::session tmux $SESSION tidak hidup"; exit 1; }
+
+          # Status dibaca dari pm2 sendiri, bukan dari keberadaan proses:
+          # proses yang mengulang crash sesaat tetap punya PID.
+          status=$(echo "$remote" | tail -n +2 | jq -r --arg a "$PM2_APP" '.[] | select(.name==$a) | .pm2_env.status')
+          echo "status $PM2_APP = ${status:-<tidak terdaftar>}"
+          [ "$status" = "online" ] \
+            || { echo "::error::proses $PM2_APP tidak online"; exit 1; }
 
       - name: Lewati (secret belum diset)
         if: env.DEPLOY_HOST == ''
