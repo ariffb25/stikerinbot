@@ -867,5 +867,51 @@ export default {
   'isbn.dl_failed': '⚠️ Libgen download failed. Try again later.',
   'isbn.dl_too_large': '⚠️ File too large (max {max} MB).',
   'isbn.dl_caption':
-    '📚 *{title}*\n\n• *Author:* {authors}\n• *Year:* {year}\n• *Publisher:* {publisher}\n• *Format:* {ext}\n• *Size:* {size} MB\n• *ISBN:* `{isbn}`\n• *Source:* Libgen'
+    '📚 *{title}*\n\n• *Author:* {authors}\n• *Year:* {year}\n• *Publisher:* {publisher}\n• *Format:* {ext}\n• *Size:* {size} MB\n• *ISBN:* `{isbn}`\n• *Source:* Libgen',
+
+  // ── Update / Restart / Reload (owner) ───────────────────────
+  'update.checking': '🔍 Checking for updates from origin…',
+  'update.running': '⬇️ Pulling update from origin…',
+  'update.no_git': '❌ This folder is not a git checkout — cannot update.',
+  'update.no_remote': '❌ Remote *origin* not found. Add one before updating.',
+  'update.detached': '❌ HEAD is detached. Switch to a branch first (*git switch main*).',
+  'update.dirty':
+    '⚠️ *{n}* uncommitted file(s). Commit or stash first so the update cannot overwrite your work.',
+  'update.diverged':
+    '⚠️ Branch *{branch}* has *{n}* local commit(s) not on origin. Push/rebase first, then update again.',
+  'update.fetch_failed': '❌ Fetch from origin failed:\n```\n{error}\n```',
+  'update.up_to_date': '✅ Already up to date.\n• Branch: *{branch}*\n• HEAD: `{head}`',
+  'update.pull_failed': '❌ Fast-forward failed:\n```\n{error}\n```',
+  'update.install_failed':
+    '❌ *bun install* failed at commit `{to}`. Code reverted to `{from}`.\n```\n{error}\n```',
+  'update.verify_failed':
+    '❌ New code failed verification (`bun build`) at `{to}`. Reverted to `{from}` — bot keeps running the old version.{deps}\n```\n{error}\n```',
+  'update.deps_stale':
+    '\n⚠️ `node_modules` still matches the new lockfile — run `bun install` manually.',
+  'update.rolled_back': ' ↩️ rolled back',
+  'update.install_ran': 'ran (lockfile changed)',
+  'update.install_skipped': 'skipped (lockfile unchanged)',
+  'update.preview':
+    '🔍 *UPDATE AVAILABLE* (preview, not applied)\n\n• Branch: *{branch}*\n• `{from}` → `{to}`\n• New commits: *{n}*\n\n*Changes:*\n```\n{log}\n```\n\n*Files ({files_n}):*\n{files}',
+  'update.updated':
+    '✅ *UPDATE APPLIED*\n\n• Branch: *{branch}*\n• `{from}` → `{to}`\n• New commits: *{n}*\n• Install: {install}\n\n*Changes:*\n```\n{log}\n```\n\n_Bot restarting in a moment._',
+  'update.unknown': '❌ Unknown update status: {status}',
+  'update.rollback_running': '↩️ Reverting to the version before the last update…',
+  'update.rollback_done':
+    '✅ *ROLLBACK DONE*\n\n• From: `{to}`\n• Back to: `{from}`\n\n_Bot restarting on the old version._',
+  'update.rollback_no_pending':
+    'ℹ️ No pending update to roll back. The bot is already on a version that proved it boots.',
+  'update.rollback_failed': '❌ Rollback to `{from}` failed (reset refused).\n```\n{error}\n```',
+  'update.rollback_install_failed':
+    '❌ Code is back at `{from}`, but `bun install` failed. Run it manually.\n```\n{error}\n```',
+  'update.rollback_verify_failed':
+    '❌ Code is back at `{from}`, but verification still fails — `node_modules` probably does not match. Run `bun install` manually.\n```\n{error}\n```',
+  'restart.going_down':
+    '🔄 *RESTART*\n\n• Mode: {mode}\n• Attempt: {n}/{max} within 3 minutes\n\n_Saving database and starting back up…_',
+  'restart.mode_relaunch': 'relauncher (no supervisor)',
+  'restart.rate_limited':
+    '⛔ Restart refused: already {max} times in 3 minutes. The new code is probably crash-looping.\nCheck the log first, retry in *{wait}s*.',
+  'restart.launch_failed':
+    '❌ Could not prepare the relauncher, so the restart was *cancelled* — the bot stays up.\nRun it manually: `bun index.js` (or `pm2 restart ambatron`).',
+  'reload.done': '✅ Reload done — {n} plugins, {ms} ms. Process stayed alive.'
 };

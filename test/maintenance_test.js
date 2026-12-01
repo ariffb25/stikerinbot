@@ -617,3 +617,64 @@ describe('parseWatchdogArgs / watchdogArgs', () => {
     expect(parsed.maxAttempts).toBeGreaterThan(1);
   });
 });
+
+describe('plugin maintenance: metadata & guard', () => {
+  test('command terdaftar dan owner-only', async () => {
+    const mod = await import('../plugins/owner/maintenance.js');
+    const h = mod.default;
+    expect(typeof h).toBe('function');
+    expect(h.command).toEqual(['update', 'restart', 'reboot', 'reload', 'hotreload']);
+    expect(h.owner).toBe(true);
+    expect(h.tags).toEqual(['owner']);
+    // Tidak boleh nyasar ke grup: restart dari grup akan mengganggu banyak orang.
+    expect(h.group).toBe(false);
+    expect(h.private).toBe(false);
+  });
+
+  test('.update check di folder non-git melaporkan no-git, bukan melempar', async () => {
+    const mod = await import('../plugins/owner/maintenance.js');
+    const dir = mkTmp();
+    const cwd = process.cwd();
+    const replies = [];
+    try {
+      process.chdir(dir);
+      await mod.default(
+        { chat: 'x', sender: 'y' },
+        {
+          command: 'update',
+          args: ['check'],
+          text: 'check',
+          reply: async (t) => {
+            replies.push(t);
+          },
+          tu: (k) => k
+        }
+      );
+    } finally {
+      process.chdir(cwd);
+    }
+    // Pesan pertama = status "mengecek", kedua = hasil.
+    expect(replies.length).toBe(2);
+    expect(replies[1]).toBe('update.no_git');
+  });
+
+  test('.reload memuat ulang plugin tanpa mematikan proses', async () => {
+    const mod = await import('../plugins/owner/maintenance.js');
+    const replies = [];
+    await mod.default(
+      { chat: 'x', sender: 'y' },
+      {
+        command: 'reload',
+        args: [],
+        text: '',
+        reply: async (t) => {
+          replies.push(t);
+        },
+        tu: (k, v) => `${k}:${v ? v.n : ''}`
+      }
+    );
+    expect(replies.length).toBe(1);
+    expect(replies[0].startsWith('reload.done:')).toBe(true);
+    expect(Number(replies[0].split(':')[1])).toBeGreaterThan(0);
+  });
+});

@@ -881,5 +881,51 @@ export default {
   'isbn.dl_failed': '⚠️ Gagal mengunduh dari Libgen. Coba lagi nanti.',
   'isbn.dl_too_large': '⚠️ File terlalu besar (maks {max} MB).',
   'isbn.dl_caption':
-    '📚 *{title}*\n\n• *Penulis:* {authors}\n• *Tahun:* {year}\n• *Penerbit:* {publisher}\n• *Format:* {ext}\n• *Ukuran:* {size} MB\n• *ISBN:* `{isbn}`\n• *Sumber:* Libgen'
+    '📚 *{title}*\n\n• *Penulis:* {authors}\n• *Tahun:* {year}\n• *Penerbit:* {publisher}\n• *Format:* {ext}\n• *Ukuran:* {size} MB\n• *ISBN:* `{isbn}`\n• *Sumber:* Libgen',
+
+  // ── Update / Restart / Reload (owner) ───────────────────────
+  'update.checking': '🔍 Mengecek update dari origin…',
+  'update.running': '⬇️ Menarik update dari origin…',
+  'update.no_git': '❌ Folder ini bukan git checkout — update tidak bisa dilakukan.',
+  'update.no_remote': '❌ Remote *origin* tidak ditemukan. Tambahkan dulu sebelum update.',
+  'update.detached': '❌ HEAD dalam keadaan detached. Pindah ke branch dulu (*git switch main*).',
+  'update.dirty':
+    '⚠️ Ada *{n}* file yang belum di-commit. Commit atau stash dulu supaya update tidak menimpa kerjaanmu.',
+  'update.diverged':
+    '⚠️ Branch *{branch}* punya *{n}* commit lokal yang tidak ada di origin. Selesaikan dulu (push/rebase), lalu update lagi.',
+  'update.fetch_failed': '❌ Gagal fetch dari origin:\n```\n{error}\n```',
+  'update.up_to_date': '✅ Sudah versi terbaru.\n• Branch: *{branch}*\n• HEAD: `{head}`',
+  'update.pull_failed': '❌ Fast-forward gagal:\n```\n{error}\n```',
+  'update.install_failed':
+    '❌ *bun install* gagal di commit `{to}`. Kode dikembalikan ke `{from}`.\n```\n{error}\n```',
+  'update.verify_failed':
+    '❌ Kode baru gagal verifikasi (`bun build`) di `{to}`. Dikembalikan ke `{from}` — bot tetap jalan dengan versi lama.{deps}\n```\n{error}\n```',
+  'update.deps_stale':
+    '\n⚠️ `node_modules` masih mengikuti lockfile baru — jalankan `bun install` manual.',
+  'update.rolled_back': ' ↩️ rollback',
+  'update.install_ran': 'dijalankan (lockfile berubah)',
+  'update.install_skipped': 'tidak perlu (lockfile tetap)',
+  'update.preview':
+    '🔍 *UPDATE TERSEDIA* (preview, belum diterapkan)\n\n• Branch: *{branch}*\n• `{from}` → `{to}`\n• Commit baru: *{n}*\n\n*Perubahan:*\n```\n{log}\n```\n\n*File ({files_n}):*\n{files}',
+  'update.updated':
+    '✅ *UPDATE DITERAPKAN*\n\n• Branch: *{branch}*\n• `{from}` → `{to}`\n• Commit baru: *{n}*\n• Install: {install}\n\n*Perubahan:*\n```\n{log}\n```\n\n_Bot restart sebentar lagi._',
+  'update.unknown': '❌ Status update tidak dikenal: {status}',
+  'update.rollback_running': '↩️ Mengembalikan ke versi sebelum update terakhir…',
+  'update.rollback_done':
+    '✅ *ROLLBACK SELESAI*\n\n• Dari: `{to}`\n• Kembali ke: `{from}`\n\n_Bot restart dengan versi lama._',
+  'update.rollback_no_pending':
+    'ℹ️ Tidak ada update tertunda untuk di-rollback. Bot sudah di versi yang terbukti hidup.',
+  'update.rollback_failed': '❌ Rollback ke `{from}` gagal (reset ditolak).\n```\n{error}\n```',
+  'update.rollback_install_failed':
+    '❌ Kode sudah kembali ke `{from}`, tapi `bun install` gagal. Jalankan manual.\n```\n{error}\n```',
+  'update.rollback_verify_failed':
+    '❌ Kode kembali ke `{from}`, tapi verifikasi tetap gagal — kemungkinan `node_modules` tidak cocok. Jalankan `bun install` manual.\n```\n{error}\n```',
+  'restart.going_down':
+    '🔄 *RESTART*\n\n• Mode: {mode}\n• Percobaan: {n}/{max} dalam 3 menit\n\n_Menyimpan database lalu menyalakan ulang…_',
+  'restart.mode_relaunch': 'relauncher (tanpa supervisor)',
+  'restart.rate_limited':
+    '⛔ Restart ditolak: sudah {max} kali dalam 3 menit. Kemungkinan kode baru crash berulang.\nCek log dulu, coba lagi dalam *{wait} detik*.',
+  'restart.launch_failed':
+    '❌ Gagal menyiapkan relauncher, jadi restart *dibatalkan* — bot tetap hidup.\nJalankan manual: `bun index.js` (atau `pm2 restart ambatron`).',
+  'reload.done': '✅ Reload selesai — {n} plugin, {ms} ms. Proses tidak dimatikan.'
 };
