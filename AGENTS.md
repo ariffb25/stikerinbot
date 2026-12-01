@@ -14,8 +14,20 @@ bun install
 # Full quality gate (CI pipeline): lint → i18n:check → unit tests
 bun run test
 
+# Full CI pipeline locally — sama persis dengan .github/workflows/ci.yml
+# (lint 0 warning → format → i18n → test+coverage → report gate → smoke → audit)
+bun run ci
+
 # Unit tests only (DB diarahkan ke tmp/test-db via test/setup.js preload)
 bun test
+
+# Unit tests + coverage lcov + JUnit report (dipakai CI)
+bun run test:coverage --reporter=junit --reporter-outfile=coverage/junit.xml
+bun run test:report     # tolak test yang di-skip / laporan kosong
+bun run coverage:gate   # ratchet coverage (lihat scripts/ci/coverage-gate.js)
+
+# Boot smoke: import graph lib/, plugin loader, command unik, paritas locale
+bun run smoke
 
 # Run a single focused test
 bun test test/v201_test.js

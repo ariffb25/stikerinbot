@@ -1,6 +1,6 @@
 import path from 'path';
 
-const handler = async (m, { from, args, isOwner, reply, getPlugins, tu }) => {
+const handler = async (m, { args, isOwner, reply, getPlugins, tu }) => {
   const plugins = typeof getPlugins === 'function' ? getPlugins() : [];
   const categories = new Map();
 

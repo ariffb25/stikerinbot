@@ -1,4 +1,4 @@
-const handler = async (m, { client, text, command, reply, tu }) => {
+const handler = async (m, { client, text, reply, tu }) => {
   const targetMsg = m.quoted ? m.quoted : m;
   const mtype = targetMsg.mtype || '';
   const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');

@@ -1,5 +1,3 @@
-import { resolveGroupAccess } from '../../lib/group_utils.js';
-
 const handler = async (m, { args, command, reply, tu }) => {
   if (!m.isGroup) {
     return reply(tu('error.group_only'));

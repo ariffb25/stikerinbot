@@ -118,7 +118,24 @@ Perintah bantu lain:
 ```bash
 bun run i18n:check    # gate wajib: tidak ada string user-facing hardcoded
 bun run docs:update   # sinkronisasi dokumentasi zapo
+bun run ci            # seluruh pipeline CI, sama persis dengan GitHub Actions
 ```
+
+### Pipeline CI
+
+Workflow ada di `.github/workflows/ci.yml` — jalan di setiap push ke `main` dan
+setiap PR. Enam gate, tidak ada yang boleh di-skip:
+
+| Job              | Isi                                                                            |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Lint & Format    | `eslint --max-warnings=0`, `prettier --check`                                  |
+| i18n Guard       | tidak ada string hardcoded + paritas key id/en                                 |
+| Unit Tests       | 100+ test, coverage lcov, JUnit, gate tanpa test ter-skip                      |
+| Boot Smoke       | import semua `lib/`, plugin loader, command unik, paritas locale, bundle entry |
+| Dependency Audit | `bun audit --audit-level=high`                                                 |
+| CI OK            | gate agregat — satu-satunya check yang perlu diwajibkan di branch protection   |
+
+Versi Bun dibaca dari `.bun-version` supaya lokal dan CI identik.
 
 ---
 

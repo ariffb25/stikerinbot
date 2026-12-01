@@ -1,4 +1,4 @@
-const handler = async (m, { client, from, text, args, command, isOwner, reply, tu }) => {
+const handler = async (m, { from, text, args, command, isOwner, reply, tu }) => {
   if (!isOwner) return reply(tu('owner.only'));
 
   const cmd = command.toLowerCase();

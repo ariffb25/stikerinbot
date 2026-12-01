@@ -48,12 +48,10 @@ const handler = async (m, { reply, tu }) => {
   const hostname = os.hostname();
   const platform = os.platform();
   const arch = os.arch();
-  const machine = typeof os.machine === 'function' ? os.machine() : arch;
   const release = os.release();
   const type = os.type();
   const osVer = typeof os.version === 'function' ? os.version() : '';
   const endian = typeof os.endianness === 'function' ? os.endianness() : '';
-  const devNull = os.devNull || '/dev/null';
   const parallelism =
     typeof os.availableParallelism === 'function'
       ? os.availableParallelism()
@@ -64,10 +62,7 @@ const handler = async (m, { reply, tu }) => {
     .loadavg()
     .map((n) => n.toFixed(2))
     .join(', ');
-  const tmpDir = os.tmpdir ? os.tmpdir() : '/tmp';
   const processPriority = typeof os.getPriority === 'function' ? os.getPriority(process.pid) : 0;
-  const totalSignals = Object.keys(os.constants?.signals || {}).length;
-  const totalErrnos = Object.keys(os.constants?.errno || {}).length;
 
   // Process User & Credential Subsystems
   let userInfo = {};
@@ -90,44 +85,22 @@ const handler = async (m, { reply, tu }) => {
   const fastRss =
     typeof process.memoryUsage.rss === 'function' ? process.memoryUsage.rss() : mem.rss;
   const heap = typeof v8.getHeapStatistics === 'function' ? v8.getHeapStatistics() : {};
-  const heapSpaces =
-    typeof v8.getHeapSpaceStatistics === 'function' ? v8.getHeapSpaceStatistics() : [];
-  const heapCode =
-    typeof v8.getHeapCodeStatistics === 'function' ? v8.getHeapCodeStatistics() : null;
-  const v8VersionTag =
-    typeof v8.cachedDataVersionTag === 'function' ? v8.cachedDataVersionTag() : null;
-  const cppHeap = typeof v8.getCppHeapStatistics === 'function' ? v8.getCppHeapStatistics() : null;
   const resUsage = typeof process.resourceUsage === 'function' ? process.resourceUsage() : null;
-  const cpuUsage = typeof process.cpuUsage === 'function' ? process.cpuUsage() : null;
   const procAvailMem =
     typeof process.availableMemory === 'function' ? process.availableMemory() : null;
   const procConstrainedMem =
     typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : null;
 
   // Process Execution & Event Loop State
-  const activeHandles =
-    typeof process._getActiveHandles === 'function' ? process._getActiveHandles().length : null;
-  const activeRequests =
-    typeof process._getActiveRequests === 'function' ? process._getActiveRequests().length : null;
-  const activeResources =
-    typeof process.getActiveResourcesInfo === 'function' ? process.getActiveResourcesInfo() : [];
-  const hrTimeNs = typeof process.hrtime?.bigint === 'function' ? process.hrtime.bigint() : null;
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || process.env.TZ || '-';
   const locale = Intl.DateTimeFormat().resolvedOptions().locale || '-';
-  const totalEnvVars = Object.keys(process.env || {}).length;
 
   // Process Report & Component Versions
   let reportHeader = {};
-  let userLimits = {};
-  let uvUsage = {};
-  let jsHeapReport = {};
   try {
     if (typeof process.report?.getReport === 'function') {
       const rep = process.report.getReport();
       if (rep?.header) reportHeader = rep.header;
-      if (rep?.userLimits) userLimits = rep.userLimits;
-      if (rep?.uvthreadResourceUsage) uvUsage = rep.uvthreadResourceUsage;
-      if (rep?.javascriptHeap) jsHeapReport = rep.javascriptHeap;
     }
   } catch {}
   const compVers = reportHeader.componentVersions || process.versions || {};
@@ -165,30 +138,6 @@ const handler = async (m, { reply, tu }) => {
 
   const cpuModel = rawCpus[0]?.model || 'Generic CPU';
   const cpuSpeed = rawCpus[0]?.speed || 0;
-
-  // Bun-specific & Web globals
-  const isBun = process.isBun === true;
-  const bunRevision = (typeof Bun !== 'undefined' ? Bun.revision : process.revision) || '-';
-  const isMainThread = typeof Bun !== 'undefined' ? Bun.isMainThread : true;
-  const perfNow = typeof performance?.now === 'function' ? performance.now().toFixed(3) : null;
-  const perfOrigin =
-    typeof performance?.timeOrigin === 'number'
-      ? new Date(performance.timeOrigin).toISOString()
-      : null;
-  const navConcurrency = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : null;
-  const envLang = process.env.LANG || process.env.LANGUAGE || '-';
-  const envTerm = process.env.TERM || '-';
-  const isBuildingSnapshot =
-    typeof v8.startupSnapshot?.isBuildingSnapshot === 'function'
-      ? v8.startupSnapshot.isBuildingSnapshot()
-      : false;
-
-  // Active Features
-  const features = process.features || {};
-  const activeFeatures = Object.entries(features)
-    .filter(([, v]) => Boolean(v))
-    .map(([k]) => k)
-    .join(', ');
 
   // Message Assembly
   let text = `${tu('srv.server_info')}\n`;

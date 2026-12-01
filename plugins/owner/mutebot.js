@@ -1,4 +1,4 @@
-const handler = async (m, { text, args, command, isOwner, reply, tu }) => {
+const handler = async (m, { args, command, isOwner, reply, tu }) => {
   if (!isOwner) {
     return reply(tu('owner.only'));
   }

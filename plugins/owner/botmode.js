@@ -1,7 +1,7 @@
 import { getBotSettings, updateBotSettings } from '../../lib/settings.js';
 import { jadibotConns } from '../../lib/jadibot_zapo.js';
 
-const handler = async (m, { client, text, args, command, isOwner, reply, tu }) => {
+const handler = async (m, { client, args, command, isOwner, reply, tu }) => {
   const cmd = command.toLowerCase();
 
   // Deteksi jika command dijalankan di sub-bot Jadibot

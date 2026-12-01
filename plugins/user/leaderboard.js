@@ -32,7 +32,7 @@ const handler = async (m, { reply, tu }) => {
   const top10 = filtered.slice(0, 10);
   let txt = tu('lb.header') + '\n\n';
 
-  top10.forEach(([jid, u], index) => {
+  top10.forEach(([, u], index) => {
     let name = (u.name || '').trim();
     if (!name || /^\+?\d+$/.test(name.replace(/[^0-9]/g, '')) || name.includes('@')) {
       name = tu('lb.anon', { n: index + 1 });

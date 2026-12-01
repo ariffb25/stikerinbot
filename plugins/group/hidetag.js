@@ -1,5 +1,3 @@
-import { resolvePhoneNumberFromLid } from '../../lib/lid_helper.js';
-
 const MORE_CHAR = String.fromCharCode(8206);
 const READ_MORE = MORE_CHAR.repeat(4001);
 
@@ -9,7 +7,7 @@ const getNumberFromJid = (jid) =>
     .split(':')[0]
     .replace(/[^0-9]/g, '');
 
-const handler = async (m, { client, from, text, command, reply, isOwner, tu }) => {
+const handler = async (m, { client, text, command, reply, isOwner, tu }) => {
   if (!m.isGroup) {
     return reply(tu('error.group_only'));
   }

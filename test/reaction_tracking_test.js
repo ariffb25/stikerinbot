@@ -85,14 +85,11 @@ function makeMsg(cmd, events) {
   };
 }
 
-function makeClient(msg) {
+function makeClient() {
   return {
     user: { id: '628999999999@s.whatsapp.net' },
-    sendMessage: async (jid, content) => {
-      if (jid === msg.chat) {
-        const txt = typeof content === 'string' ? content : content?.text || content?.caption || '';
-        // Tidak dicatat sebagai reply (dispatcher yang menghitung)
-      }
+    sendMessage: async () => {
+      // Reply tidak dicatat sebagai reply (dispatcher yang menghitung).
       return { id: 'S' };
     }
   };
@@ -107,7 +104,7 @@ async function run(cmd) {
 
   const events = [];
   const m = makeMsg(cmd, events);
-  const client = makeClient(m);
+  const client = makeClient();
   const handled = await handlePluginMessage(m, {
     client,
     from: m.chat,

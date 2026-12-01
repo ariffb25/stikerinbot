@@ -4,13 +4,12 @@ import path from 'path';
 import cp, { exec as _exec } from 'child_process';
 import { promisify } from 'util';
 import * as zapo from 'zapo-js';
-import db from '../../lib/database.js';
 
 const execAsync = promisify(_exec).bind(cp);
 
 const handler = async (m, extra) => {
   const tu = extra.tu || global.t;
-  const { client, from, isOwner, reply } = extra;
+  const { client, isOwner, reply } = extra;
   if (!isOwner) return;
 
   const text = m.cleanText || m.text || '';

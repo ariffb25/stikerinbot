@@ -35,7 +35,7 @@ const handler = async (m, { client, text, isOwner, reply, tu }) => {
 
   try {
     await client.sendMessage(groupJid, { text: tu('join.welcome') });
-  } catch (e) {}
+  } catch {}
 };
 
 handler.command = ['join', 'joingc', 'masuk'];

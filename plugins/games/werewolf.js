@@ -53,7 +53,7 @@ function listPlayers(game) {
     .join('\n');
 }
 
-const handler = async (m, { client, from, text, args, command, reply, tu }) => {
+const handler = async (m, { client, args, reply, tu }) => {
   if (!m.isGroup) {
     return reply(tu('ww.group_only'));
   }

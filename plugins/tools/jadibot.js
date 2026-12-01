@@ -1,10 +1,7 @@
 import { createJadiBotSession, stopJadiBot, listJadiBot } from '../../lib/jadibot_zapo.js';
 import { resolvePhoneNumberFromMsg } from '../../lib/lid_helper.js';
 
-const handler = async (
-  msg,
-  { client, from, text, args, command, isOwner, reply, senderJid, tu }
-) => {
+const handler = async (msg, { client, text, args, command, isOwner, reply, senderJid, tu }) => {
   const cmd = command.toLowerCase();
 
   // ─── STOP JADIBOT ──────────────────────────────────────────────────────────

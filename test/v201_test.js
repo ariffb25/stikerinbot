@@ -6,9 +6,14 @@ import path from 'path';
 import fs from 'fs';
 
 describe('Database SqliteAdapter', () => {
-  const testDbPath = path.join(process.cwd(), 'db', 'test_database.sqlite');
+  // Ikuti DB_DIR (test/setup.js mengarahkannya ke tmp/test-db). Path 'db/' hardcoded
+  // bikin test menulis ke folder produksi dan gagal di checkout bersih karena
+  // db/ tidak ada (gitignored).
+  const testDbDir = path.resolve(process.cwd(), process.env.DB_DIR || 'db');
+  const testDbPath = path.join(testDbDir, 'test_database.sqlite');
 
   test('init, write, read, dan close data', async () => {
+    fs.mkdirSync(testDbDir, { recursive: true });
     if (fs.existsSync(testDbPath)) fs.unlinkSync(testDbPath);
 
     const adapter = new SqliteAdapter(testDbPath);

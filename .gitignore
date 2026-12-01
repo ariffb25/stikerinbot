@@ -54,3 +54,6 @@ llms.txt
 llms-full.txt
 waweb
 web-client
+
+# CI artifacts
+coverage/

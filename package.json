@@ -9,20 +9,26 @@
     "dev": "bun --watch index.js",
     "setup": "bash setup.sh",
     "lint": "eslint . --cache --quiet",
+    "lint:ci": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --cache --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "i18n:check": "bun scripts/check-i18n.js",
     "docs:update": "bun scripts/sync-docs.js",
+    "smoke": "bun scripts/ci/smoke.js",
+    "coverage:gate": "bun scripts/ci/coverage-gate.js coverage/lcov.info",
     "test:unit": "bun test",
-    "test": "eslint . --cache --quiet && bun run i18n:check && bun test"
+    "test:coverage": "bun test --coverage --coverage-reporter=lcov --coverage-dir=coverage",
+    "test": "eslint . --cache --quiet && bun run i18n:check && bun test",
+    "ci": "bun run lint:ci && bun run format:check && bun run i18n:check && bun run test:coverage --reporter=junit --reporter-outfile=coverage/junit.xml && bun run test:report && bun run coverage:gate && bun run smoke && bun audit --audit-level=high",
+    "test:report": "bun scripts/ci/test-report-gate.js coverage/junit.xml"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
     "@zapo-js/media-utils": "^1.0.0",
     "@zapo-js/store-sqlite": "^1.2.0",
     "argo-codec": "^0.2.1",
-    "axios": "^1.18.1",
+    "axios": "^1.21.1",
     "better-sqlite3": "^13.0.3",
     "node-webpmux": "^3.2.1",
     "pino": "^10.3.1",
@@ -36,5 +42,8 @@
     "eslint-config-prettier": "^10.1.9",
     "globals": "^17.14.0",
     "prettier": "^3.10.1"
+  },
+  "overrides": {
+    "sharp": "^0.35.6"
   }
 }

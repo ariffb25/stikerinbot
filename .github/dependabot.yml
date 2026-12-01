@@ -1,0 +1,33 @@
+version: 2
+
+updates:
+  # Dependensi runtime + dev. Patch & minor digabung supaya tidak jadi 20 PR
+  # seminggu; major tetap PR sendiri supaya review-nya serius.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '02:00'
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 5
+    groups:
+      patch-minor:
+        applies-to: version-updates
+        update-types: [patch, minor]
+    commit-message:
+      prefix: 'chore(deps)'
+    labels: [dependencies]
+
+  # Action di workflow ikut di-update, bukan cuma dependensi npm.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '02:00'
+      timezone: Asia/Jakarta
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: 'chore(ci)'
+    labels: [dependencies, ci]

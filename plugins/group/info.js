@@ -37,7 +37,6 @@ const handler = async (m, { client, text, args, command, reply, tu }) => {
 
   try {
     switch (cmd) {
-      case 'setname':
       case 'setsubject': {
         if (!text) return reply(tu('groupinfo.setname_no_text'));
         if (text.length > 100) return reply(tu('groupinfo.setname_too_long'));
@@ -95,13 +94,12 @@ const handler = async (m, { client, text, args, command, reply, tu }) => {
   }
 };
 
-handler.help = ['groupinfo', 'setname <teks>', 'setdesc <teks>', 'revoke', 'ephemeral <durasi>'];
+handler.help = ['groupinfo', 'setsubject <teks>', 'setdesc <teks>', 'revoke', 'ephemeral <durasi>'];
 handler.tags = ['group'];
 handler.command = [
   'groupinfo',
   'infogc',
   'gcinfo',
-  'setname',
   'setsubject',
   'setdesc',
   'setdesk',

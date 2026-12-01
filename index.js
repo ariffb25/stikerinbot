@@ -1,10 +1,5 @@
 import './lib/config.js';
-import {
-  WaClient,
-  createStore,
-  createPinoLogger,
-  fetchLatestWaWebVersion
-} from 'zapo-js';
+import { WaClient, createStore, createPinoLogger, fetchLatestWaWebVersion } from 'zapo-js';
 import { createSqliteStore } from '@zapo-js/store-sqlite';
 import { createMediaProcessor } from '@zapo-js/media-utils';
 import './lib/database.js';
@@ -61,7 +56,7 @@ global.onShutdown = async () => {
         t.unref?.();
       })
     ]);
-  } catch (e) {}
+  } catch {}
 };
 
 function setupClientMessageLogging(cli) {
@@ -95,7 +90,7 @@ function setupClientMessageLogging(cli) {
 
       const chatTargetName = await resolveChatTargetName(cli, to);
 
-      const protoMsg = toProtoMessage(content, parsed);
+      const protoMsg = toProtoMessage(content);
       const rawMsgObj = {
         key: {
           remoteJid: to,
@@ -750,7 +745,7 @@ async function connectToWhatsApp() {
     // ─── Werewolf: cegah pemain yang sudah gugur chat di grup ─────────────
     try {
       if (await handleDeadPlayerChat(client, m)) return;
-    } catch (e) {}
+    } catch {}
 
     const isCommand =
       Boolean(m.richReply) ||
@@ -834,7 +829,7 @@ async function connectToWhatsApp() {
             type: 'read'
           })
           .catch(() => {});
-      } catch (e) {}
+      } catch {}
     }
 
     const reply = m.reply;
@@ -868,7 +863,7 @@ async function connectToWhatsApp() {
       .get(authDir);
     hasStoredSession = Boolean(row?.me_jid);
     checkDb.close();
-  } catch (e) {}
+  } catch {}
 
   const connectPromise = client.connect();
 

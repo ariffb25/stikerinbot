@@ -21,26 +21,26 @@ async function checkWhatsAppRegistered(client, jid) {
         }
       }
     }
-  } catch (e) {}
+  } catch {}
 
   try {
     if (client.profile?.getStatus) {
       const st = await client.profile.getStatus(jid);
       if (st && st.status !== undefined) return true;
     }
-  } catch (e) {}
+  } catch {}
 
   try {
     if (client.profile?.getProfilePicture) {
       const pic = await client.profile.getProfilePicture(jid);
       if (pic) return true;
     }
-  } catch (e) {}
+  } catch {}
 
   return false;
 }
 
-const handler = async (m, { client, from, text, args, command, isOwner, reply, tu }) => {
+const handler = async (m, { client, text, command, isOwner, reply, tu }) => {
   if (!isOwner) return reply(tu('owner.only'));
 
   const raw = text.trim();

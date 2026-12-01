@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
-import { getBotSettings, updateBotSettings } from '../lib/settings.js';
-import { resolvePhoneNumberFromLid, saveLidPhoneMapping } from '../lib/lid_helper.js';
-import { onRichReply, offRichReply, getRichHandler } from '../lib/rich_handler.js';
+import { getBotSettings } from '../lib/settings.js';
+import { saveLidPhoneMapping } from '../lib/lid_helper.js';
+import { onRichReply, getRichHandler } from '../lib/rich_handler.js';
 import { messageCache } from '../lib/message_cache.js';
 
 describe('Performance & Memory Benchmark', () => {
