@@ -39,6 +39,7 @@ jobs:
     # step itu sendiri — hanya env yang diwarisi dari job.
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       REPO_DIR: /home/ftwr/stikerinbot
       PM2_APP: ambatron
@@ -65,7 +66,7 @@ jobs:
       - name: Deploy
         if: env.DEPLOY_HOST != ''
         run: |
-          ssh -i ~/.ssh/id_deploy \
+          ssh -p "${DEPLOY_PORT:-22}" -i ~/.ssh/id_deploy \
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \
               "$DEPLOY_USER@$DEPLOY_HOST" \
@@ -99,7 +100,7 @@ jobs:
         env:
           EXPECTED: ${{ github.sha }}
         run: |
-          remote=$(ssh -i ~/.ssh/id_deploy \
+          remote=$(ssh -p "${DEPLOY_PORT:-22}" -i ~/.ssh/id_deploy \
               -o IdentitiesOnly=yes \
               -o StrictHostKeyChecking=yes \
               "$DEPLOY_USER@$DEPLOY_HOST" \
