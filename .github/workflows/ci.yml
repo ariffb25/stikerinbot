@@ -247,13 +247,24 @@ jobs:
         with:
           persist-credentials: false
 
-      # Biner rilis resmi, versi dipatok, checksum diverifikasi sebelum dieksekusi.
-      - name: Install actionlint
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: actionlint-cache
+        with:
+          path: actionlint
+          key: actionlint-${{ runner.os }}-1.7.12
+          restore-keys: |
+            actionlint-${{ runner.os }}-
+
+      - name: Install actionlint (cached, with retry)
+        if: steps.actionlint-cache.outputs.cache-hit != 'true'
         run: |
           version=1.7.12
           asset="actionlint_${version}_linux_amd64.tar.gz"
           base="https://github.com/rhysd/actionlint/releases/download/v${version}"
-          curl -fsSL -o "$asset" "${base}/${asset}"
+          for attempt in 1 2 3; do
+            curl -fsSL -o "$asset" "${base}/${asset}" && break
+            sleep $((attempt * 5))
+          done
           curl -fsSL -o checksums.txt "${base}/actionlint_${version}_checksums.txt"
           grep " ${asset}$" checksums.txt | sha256sum -c -
           tar xf "$asset" actionlint
