@@ -1,68 +1,73 @@
 const handler = async (m, { client, text, command, reply, tu }) => {
-    const targetMsg = m.quoted ? m.quoted : m;
-        const mtype = targetMsg.mtype || '';
-        const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
-        const isVideo = mtype === 'videoMessage' || targetMsg.msg?.mimetype?.startsWith('video/');
-        const isAudio = mtype === 'audioMessage' || targetMsg.msg?.mimetype?.startsWith('audio/');
+  const targetMsg = m.quoted ? m.quoted : m;
+  const mtype = targetMsg.mtype || '';
+  const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
+  const isVideo = mtype === 'videoMessage' || targetMsg.msg?.mimetype?.startsWith('video/');
+  const isAudio = mtype === 'audioMessage' || targetMsg.msg?.mimetype?.startsWith('audio/');
 
-        // Ambil daftar penerima status dari database pengguna
-        // Status WhatsApp dikirim ke kontak yang ada di memori/database
-        const registeredUsers = Object.keys(global.db?.data?.users || {})
-            .filter(jid => jid.endsWith('@s.whatsapp.net') && !jid.includes(':'));
+  // Ambil daftar penerima status dari database pengguna
+  // Status WhatsApp dikirim ke kontak yang ada di memori/database
+  const registeredUsers = Object.keys(global.db?.data?.users || {}).filter(
+    (jid) => jid.endsWith('@s.whatsapp.net') && !jid.includes(':')
+  );
 
-        // Jika DB kosong, minimal tambahkan pengirim/owner
-        const recipients = registeredUsers.length > 0 ? registeredUsers : [m.sender];
+  // Jika DB kosong, minimal tambahkan pengirim/owner
+  const recipients = registeredUsers.length > 0 ? registeredUsers : [m.sender];
 
-        let contentToSend;
+  let contentToSend;
 
-        if (isImage || isVideo || isAudio) {
-            await reply(tu('upsw.downloading'));
-            const mediaBuf = await targetMsg.download();
+  if (isImage || isVideo || isAudio) {
+    const mediaBuf = await targetMsg.download();
 
-            if (!mediaBuf || !mediaBuf.length) {
-                return reply(tu('upsw.empty_media'));
-            }
+    if (!mediaBuf || !mediaBuf.length) {
+      return reply(tu('upsw.empty_media'));
+    }
 
-            const caption = text ? text.trim() : (targetMsg.text || '');
+    const caption = text ? text.trim() : targetMsg.text || '';
 
-            if (isImage) {
-                contentToSend = {
-                    image: mediaBuf,
-                    caption: caption || undefined,
-                    mimetype: targetMsg.msg?.mimetype || 'image/jpeg'
-                };
-            } else if (isVideo) {
-                contentToSend = {
-                    video: mediaBuf,
-                    caption: caption || undefined,
-                    mimetype: targetMsg.msg?.mimetype || 'video/mp4'
-                };
-            } else if (isAudio) {
-                contentToSend = {
-                    audio: mediaBuf,
-                    mimetype: targetMsg.msg?.mimetype || 'audio/mp4',
-                    ptt: true
-                };
-            }
-        } else {
-            // Text status
-            const statusText = (text || m.quoted?.text || '').trim();
-            if (!statusText) {
-                return reply(tu('upsw.usage'));
-            }
+    if (isImage) {
+      contentToSend = {
+        image: mediaBuf,
+        caption: caption || undefined,
+        mimetype: targetMsg.msg?.mimetype || 'image/jpeg'
+      };
+    } else if (isVideo) {
+      contentToSend = {
+        video: mediaBuf,
+        caption: caption || undefined,
+        mimetype: targetMsg.msg?.mimetype || 'video/mp4'
+      };
+    } else if (isAudio) {
+      contentToSend = {
+        audio: mediaBuf,
+        mimetype: targetMsg.msg?.mimetype || 'audio/mp4',
+        ptt: true
+      };
+    }
+  } else {
+    // Text status
+    const statusText = (text || m.quoted?.text || '').trim();
+    if (!statusText) {
+      return reply(tu('upsw.usage'));
+    }
 
-            contentToSend = {
-                text: statusText
-            };
-        }
+    contentToSend = {
+      text: statusText
+    };
+  }
 
-        const res = await client.status.send({
-            content: contentToSend,
-            recipients
-        });
+  const res = await client.status.send({
+    content: contentToSend,
+    recipients
+  });
 
-        const msgId = res?.messageId || res?.key?.id || '';
-        return reply(tu('upsw.success', { msg_id: msgId ? tu('upsw.status_id', { id: msgId }) : '', n: recipients.length }));
+  const msgId = res?.messageId || res?.key?.id || '';
+  return reply(
+    tu('upsw.success', {
+      msg_id: msgId ? tu('upsw.status_id', { id: msgId }) : '',
+      n: recipients.length
+    })
+  );
 };
 
 handler.help = ['upsw [teks/reply media]'];

@@ -7,52 +7,47 @@ const LINK_REGEX = /(https?:\/\/[^\s]+|chat\.whatsapp\.com\/[0-9A-Za-z]{15,}|wa\
  * Menghapus link dari anggota non-admin saat antiLink aktif.
  */
 const handler = async (m, { client, reply, tu = global.t }) => {
-    if (!m.isGroup || m.key?.fromMe) return false;
+  if (!m.isGroup || m.key?.fromMe) return false;
 
-    const chat = global.db?.data?.chats?.[m.chat];
-    if (!chat || !chat.antiLink) return false;
+  const chat = global.db?.data?.chats?.[m.chat];
+  if (!chat || !chat.antiLink) return false;
 
-    const text = m.cleanText || m.text || '';
-    if (!text || !LINK_REGEX.test(text)) return false;
+  const text = m.cleanText || m.text || '';
+  if (!text || !LINK_REGEX.test(text)) return false;
 
-    // Owner bebas kirim link
-    if (m.isOwner) return false;
+  // Owner bebas kirim link
+  if (m.isOwner) return false;
 
-    let isAdmin = false;
-    let isBotAdmin = false;
-    try {
-        const access = await resolveGroupAccess(client, m);
-        isAdmin = access.isAdmin;
-        isBotAdmin = access.isBotAdmin;
-    } catch (_) {}
-    if (isAdmin) return false;
+  let isAdmin = false;
+  let isBotAdmin = false;
+  try {
+    const access = await resolveGroupAccess(client, m);
+    isAdmin = access.isAdmin;
+    isBotAdmin = access.isBotAdmin;
+  } catch (_) {}
+  if (isAdmin) return false;
 
-    if (!isBotAdmin) {
-        // Bot bukan admin → tidak bisa hapus pesan, cukup peringatkan pemilik grup.
-        return false;
-    }
-
-    try {
-        await client.sendMessage(m.chat, {
-            delete: {
-                id: m.key.id,
-                remoteJid: m.chat,
-                fromMe: false,
-                participant: m.key.participant || m.sender
-            }
-        });
-
-        await reply(
-            tu('antilink.warn', { num: m.senderNumber }),
-            { mentions: [m.sender] }
-        );
-        return true;
-    } catch (e) {
-        console.error('[Anti-Link] gagal hapus pesan:', e.message);
-        return false;
-    }
-
+  if (!isBotAdmin) {
+    // Bot bukan admin → tidak bisa hapus pesan, cukup peringatkan pemilik grup.
     return false;
+  }
+
+  try {
+    await client.sendMessage(m.chat, {
+      delete: {
+        id: m.key.id,
+        remoteJid: m.chat,
+        fromMe: false,
+        participant: m.key.participant || m.sender
+      }
+    });
+
+    await reply(tu('antilink.warn', { num: m.senderNumber }), { mentions: [m.sender] });
+    return true;
+  } catch (e) {
+    console.error('[Anti-Link] gagal hapus pesan:', e.message);
+    return false;
+  }
 };
 
 handler.custom = true;

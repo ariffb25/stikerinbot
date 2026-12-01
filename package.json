@@ -8,11 +8,17 @@
     "start": "bun index.js",
     "dev": "bun --watch index.js",
     "setup": "bash setup.sh",
-    "test": "bun test",
+    "lint": "eslint . --cache --quiet",
+    "lint:fix": "eslint . --cache --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "i18n:check": "bun scripts/check-i18n.js",
-    "docs:update": "bun scripts/sync-docs.js"
+    "docs:update": "bun scripts/sync-docs.js",
+    "test:unit": "bun test",
+    "test": "eslint . --cache --quiet && bun run i18n:check && bun test"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@zapo-js/media-utils": "^1.0.0",
     "@zapo-js/store-sqlite": "^1.2.0",
     "argo-codec": "^0.2.1",
@@ -23,5 +29,12 @@
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
     "zapo-js": "^1.8.2"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
   }
 }

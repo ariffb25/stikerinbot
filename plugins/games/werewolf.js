@@ -4,8 +4,17 @@
  */
 
 import {
-  MIN_PLAYERS, MAX_PLAYERS, TEAM, ROLE_INFO,
-  getGame, createGame, joinGame, leaveGame, startGame, stopGame, resendRole
+  MIN_PLAYERS,
+  MAX_PLAYERS,
+  TEAM,
+  ROLE_INFO,
+  getGame,
+  createGame,
+  joinGame,
+  leaveGame,
+  startGame,
+  stopGame,
+  resendRole
 } from '../../lib/werewolf.js';
 
 const HELP = () => global.t('ww.help', { min: MIN_PLAYERS, max: MAX_PLAYERS });
@@ -17,12 +26,13 @@ function rolesText() {
       .map((r) => `${r.emoji} *${r.name}*\n${r.desc}`)
       .join('\n\n');
 
-  const teamSection = (team) => global.t('ww.roles_team', {
-    emoji: TEAM[team].emoji,
-    name: TEAM[team].name,
-    goal: TEAM[team].goal,
-    list: section(team)
-  });
+  const teamSection = (team) =>
+    global.t('ww.roles_team', {
+      emoji: TEAM[team].emoji,
+      name: TEAM[team].name,
+      goal: TEAM[team].goal,
+      list: section(team)
+    });
 
   return (
     global.t('ww.roles_header') +
@@ -38,7 +48,9 @@ function playerName(m) {
 }
 
 function listPlayers(game) {
-  return [...game.players.values()].map((p, i) => `${i + 1}. ${p.name}${p.jid === game.hostJid ? ' 👑' : ''}`).join('\n');
+  return [...game.players.values()]
+    .map((p, i) => `${i + 1}. ${p.name}${p.jid === game.hostJid ? ' 👑' : ''}`)
+    .join('\n');
 }
 
 const handler = async (m, { client, from, text, args, command, reply, tu }) => {
@@ -54,25 +66,46 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
     try {
       if (client?.group?.queryGroupMetadata) {
         const meta = await client.group.queryGroupMetadata(m.chat);
-        const botJidRaw = client.user?.id || client.auth?.credentials?.pnJid || client.auth?.credentials?.meJid || '';
-        const botNum = botJidRaw.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
+        const botJidRaw =
+          client.user?.id ||
+          client.auth?.credentials?.pnJid ||
+          client.auth?.credentials?.meJid ||
+          '';
+        const botNum = botJidRaw
+          .split('@')[0]
+          .split(':')[0]
+          .replace(/[^0-9]/g, '');
 
-        const botPart = meta.participants.find(p => {
+        const botPart = meta.participants.find((p) => {
           const pJid = p.jid || '';
           const pLid = p.lid || '';
           const pPhone = (p.phoneNumber || '').replace(/[^0-9]/g, '');
-          const pNum = pJid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '');
-          const pLidNum = pLid ? pLid.split('@')[0].split(':')[0].replace(/[^0-9]/g, '') : '';
-          return (botNum && (pNum === botNum || pPhone === botNum || pLidNum === botNum)) || pJid === botJidRaw;
+          const pNum = pJid
+            .split('@')[0]
+            .split(':')[0]
+            .replace(/[^0-9]/g, '');
+          const pLidNum = pLid
+            ? pLid
+                .split('@')[0]
+                .split(':')[0]
+                .replace(/[^0-9]/g, '')
+            : '';
+          return (
+            (botNum && (pNum === botNum || pPhone === botNum || pLidNum === botNum)) ||
+            pJid === botJidRaw
+          );
         });
 
-        const isBotAdmin = Boolean(botPart?.isAdmin || botPart?.isSuperAdmin || botPart?.type === 'admin' || botPart?.type === 'superadmin');
+        const isBotAdmin = Boolean(
+          botPart?.isAdmin ||
+          botPart?.isSuperAdmin ||
+          botPart?.type === 'admin' ||
+          botPart?.type === 'superadmin'
+        );
 
         if (!isBotAdmin) {
           const noAdminMsg = tu('ww.bot_not_admin');
-          const buttons = [
-            { text: tu('ww.btn_info'), id: '.ww' }
-          ];
+          const buttons = [{ text: tu('ww.btn_info'), id: '.ww' }];
           if (m.sendButtons) {
             return await m.sendButtons(noAdminMsg, buttons, tu('ww.bt_admin_needed'));
           }
@@ -112,10 +145,12 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
       if (m.react) await m.react('✅');
 
       const isReady = game.players.size >= MIN_PLAYERS;
-      const readyNotice = isReady ? tu('ww.ready_notice', {
-        count: game.players.size,
-        host: String(game.hostJid).split('@')[0]
-      }) : '';
+      const readyNotice = isReady
+        ? tu('ww.ready_notice', {
+            count: game.players.size,
+            host: String(game.hostJid).split('@')[0]
+          })
+        : '';
       const textJoin = tu('ww.join_text', {
         name: playerName(m),
         count: game.players.size,
@@ -161,19 +196,25 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
     case 'list': {
       if (!game) return reply(tu('ww.no_game'));
       const rows = [...game.players.values()]
-        .map((p, i) => `${i + 1}. ${p.name}${game.phase === 'running' ? (p.alive ? ' 🟢' : ' 💀') : ''}`)
+        .map(
+          (p, i) =>
+            `${i + 1}. ${p.name}${game.phase === 'running' ? (p.alive ? ' 🟢' : ' 💀') : ''}`
+        )
         .join('\n');
       const textPlayers = tu('ww.players_text', {
         count: game.players.size,
         phase: game.phase,
         rows
       });
-      const buttons = game.phase === 'lobby' ? [
-        { text: tu('ww.btn_join'), id: '.ww join' },
-        ...(game.players.size >= MIN_PLAYERS ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }] : [])
-      ] : [
-        { text: tu('ww.btn_myrole'), id: '.ww myrole' }
-      ];
+      const buttons =
+        game.phase === 'lobby'
+          ? [
+              { text: tu('ww.btn_join'), id: '.ww join' },
+              ...(game.players.size >= MIN_PLAYERS
+                ? [{ text: tu('ww.btn_begin'), id: '.ww begin' }]
+                : [])
+            ]
+          : [{ text: tu('ww.btn_myrole'), id: '.ww myrole' }];
 
       if (m.sendButtons) {
         return await m.sendButtons(textPlayers, buttons, tu('ww.bt_players'));
@@ -184,9 +225,7 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
     case 'roles':
     case 'role': {
       const textRoles = rolesText();
-      const buttons = [
-        { text: tu('ww.btn_start'), id: '.ww start' }
-      ];
+      const buttons = [{ text: tu('ww.btn_start'), id: '.ww start' }];
       if (m.sendButtons) {
         return await m.sendButtons(textRoles, buttons, tu('ww.bt_roles'));
       }
@@ -207,9 +246,7 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
       if (game.phase !== 'lobby') return reply(tu('ww.game_running'));
       if (game.players.size < MIN_PLAYERS) {
         const textKurang = tu('ww.kurang_text', { min: MIN_PLAYERS, count: game.players.size });
-        const buttons = [
-          { text: tu('ww.btn_join'), id: '.ww join' }
-        ];
+        const buttons = [{ text: tu('ww.btn_join'), id: '.ww join' }];
         if (m.sendButtons) {
           return await m.sendButtons(textKurang, buttons, tu('ww.bt_needs_players'));
         }
@@ -229,9 +266,7 @@ const handler = async (m, { client, from, text, args, command, reply, tu }) => {
       if (m.sender !== game.hostJid) return reply(tu('ww.host_only_stop'));
       stopGame(m.chat, client);
       const textStop = tu('ww.stop_text');
-      const buttons = [
-        { text: tu('ww.btn_new_lobby'), id: '.ww start' }
-      ];
+      const buttons = [{ text: tu('ww.btn_new_lobby'), id: '.ww start' }];
       if (m.sendButtons) {
         return await m.sendButtons(textStop, buttons, tu('ww.bt_done'));
       }

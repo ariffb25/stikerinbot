@@ -3,127 +3,143 @@ import { resolvePhoneNumberFromLid } from '../../lib/lid_helper.js';
 const MORE_CHAR = String.fromCharCode(8206);
 const READ_MORE = MORE_CHAR.repeat(4001);
 
-const getNumberFromJid = (jid) => String(jid).replace(/@.+/, '').split(':')[0].replace(/[^0-9]/g, '');
+const getNumberFromJid = (jid) =>
+  String(jid)
+    .replace(/@.+/, '')
+    .split(':')[0]
+    .replace(/[^0-9]/g, '');
 
 const handler = async (m, { client, from, text, command, reply, isOwner, tu }) => {
-    if (!m.isGroup) {
-        return reply(tu('error.group_only'));
-    }
+  if (!m.isGroup) {
+    return reply(tu('error.group_only'));
+  }
 
-    const cmd = (command || '').toLowerCase();
+  const cmd = (command || '').toLowerCase();
 
-    // 1. Ambil metadata grup & daftar anggota
-    let participants = [];
-    try {
-        const groupMeta = await client.group.queryGroupMetadata(m.chat);
-        participants = groupMeta.participants || [];
-    } catch (e) {
-        console.error('[Hidetag Error fetching group meta]', e.message);
-    }
+  // 1. Ambil metadata grup & daftar anggota
+  let participants = [];
+  try {
+    const groupMeta = await client.group.queryGroupMetadata(m.chat);
+    participants = groupMeta.participants || [];
+  } catch (e) {
+    console.error('[Hidetag Error fetching group meta]', e.message);
+  }
 
-    if (!participants.length) {
-        return reply(tu('hidetag.fetch_fail'));
-    }
+  if (!participants.length) {
+    return reply(tu('hidetag.fetch_fail'));
+  }
 
-    // 2. Cek permission Admin — mendukung Zapo (isAdmin/isSuperAdmin boolean) + LID addressing
-    const senderPn = m.realPhone || m.senderNumber || getNumberFromJid(m.sender);
-    const senderLidNum = m.sender.includes('@lid') ? getNumberFromJid(m.sender) : '';
+  // 2. Cek permission Admin — mendukung Zapo (isAdmin/isSuperAdmin boolean) + LID addressing
+  const senderPn = m.realPhone || m.senderNumber || getNumberFromJid(m.sender);
+  const senderLidNum = m.sender.includes('@lid') ? getNumberFromJid(m.sender) : '';
 
-    const participantObj = participants.find(p => {
-        const pJid = p.jid || p.id || '';
-        const pLid = p.lid || '';
-        const pNum = getNumberFromJid(pJid);
-        const pLidNum = pLid ? getNumberFromJid(pLid) : '';
-        const pPhone = p.phoneNumber ? p.phoneNumber.replace(/[^0-9]/g, '') : '';
+  const participantObj = participants.find((p) => {
+    const pJid = p.jid || p.id || '';
+    const pLid = p.lid || '';
+    const pNum = getNumberFromJid(pJid);
+    const pLidNum = pLid ? getNumberFromJid(pLid) : '';
+    const pPhone = p.phoneNumber ? p.phoneNumber.replace(/[^0-9]/g, '') : '';
 
-        return (
-            (senderPn && (pNum === senderPn || pPhone === senderPn || pLidNum === senderPn)) ||
-            (senderLidNum && (pLidNum === senderLidNum || pNum === senderLidNum)) ||
-            pJid === m.sender
-        );
+    return (
+      (senderPn && (pNum === senderPn || pPhone === senderPn || pLidNum === senderPn)) ||
+      (senderLidNum && (pLidNum === senderLidNum || pNum === senderLidNum)) ||
+      pJid === m.sender
+    );
+  });
+
+  const isGroupAdmin = Boolean(
+    participantObj?.isAdmin ||
+    participantObj?.isSuperAdmin ||
+    participantObj?.admin === 'admin' ||
+    participantObj?.admin === 'superadmin'
+  );
+
+  if (!isGroupAdmin && !isOwner && !m.isOwner) {
+    return reply(tu('error.admin_only'));
+  }
+
+  // 3. Susun daftar mention JID
+  const botNum = client.user?.id ? getNumberFromJid(client.user.id) : '';
+
+  const mentionedJids = participants
+    .map((p) => p.jid || p.id || '')
+    .filter((jid) => {
+      if (!jid) return false;
+      const num = getNumberFromJid(jid);
+      return num && num !== botNum;
     });
 
-    const isGroupAdmin = Boolean(
-        participantObj?.isAdmin ||
-        participantObj?.isSuperAdmin ||
-        participantObj?.admin === 'admin' ||
-        participantObj?.admin === 'superadmin'
-    );
+  if (!mentionedJids.length) {
+    return reply(tu('hidetag.no_members'));
+  }
 
-    if (!isGroupAdmin && !isOwner && !m.isOwner) {
-        return reply(tu('error.admin_only'));
+  // 4. Susun pesan respon
+  let responseText = '';
+  let targetMedia = null;
+
+  if (cmd === 'tagall') {
+    const header = text
+      ? `${tu('hidetag.tagall_header')}\n\n${text}\n${READ_MORE}\n`
+      : `${tu('hidetag.tagall_header')}\n${READ_MORE}\n`;
+    const list = mentionedJids.map((jid) => `• @${getNumberFromJid(jid)}`).join('\n');
+    responseText = header + list;
+  } else if (cmd === 'everyone') {
+    const prompt = text || tu('hidetag.everyone_default');
+    responseText = tu('hidetag.everyone_header') + '\n\n' + prompt;
+  } else {
+    const q = m.quoted || m;
+    responseText = text || q.text || '';
+
+    if (q.mtype === 'imageMessage') targetMedia = { type: 'image', mimetype: 'image/jpeg' };
+    else if (q.mtype === 'videoMessage') targetMedia = { type: 'video', mimetype: 'video/mp4' };
+    else if (q.mtype === 'stickerMessage') targetMedia = { type: 'sticker' };
+    else if (q.mtype === 'audioMessage')
+      targetMedia = { type: 'audio', mimetype: 'audio/mp4', ptt: q.msg?.ptt || false };
+    else if (q.mtype === 'documentMessage')
+      targetMedia = {
+        type: 'document',
+        mimetype: 'application/octet-stream',
+        fileName: q.msg?.fileName || 'document'
+      };
+
+    if (!responseText && !targetMedia) {
+      return reply(tu('hidetag.no_input', { cmd }));
     }
+  }
 
-    // 3. Susun daftar mention JID
-    const botNum = client.user?.id ? getNumberFromJid(client.user.id) : '';
+  // 5. Kirim Pesan dengan Mentions
+  try {
+    if (targetMedia) {
+      const q = m.quoted || m;
+      const buf = await q.download();
+      const payload = {
+        type: targetMedia.type,
+        media: buf,
+        caption: responseText,
+        contextInfo: { mentionedJid: mentionedJids }
+      };
+      if (targetMedia.mimetype) payload.mimetype = targetMedia.mimetype;
+      if (targetMedia.fileName) payload.fileName = targetMedia.fileName;
+      if (targetMedia.ptt !== undefined) payload.ptt = targetMedia.ptt;
 
-    const mentionedJids = participants
-        .map(p => p.jid || p.id || '')
-        .filter(jid => {
-            if (!jid) return false;
-            const num = getNumberFromJid(jid);
-            return num && num !== botNum;
-        });
-
-    if (!mentionedJids.length) {
-        return reply(tu('hidetag.no_members'));
-    }
-
-    // 4. Susun pesan respon
-    let responseText = '';
-    let targetMedia = null;
-
-    if (cmd === 'tagall') {
-        const header = text ? `${tu('hidetag.tagall_header')}\n\n${text}\n${READ_MORE}\n` : `${tu('hidetag.tagall_header')}\n${READ_MORE}\n`;
-        const list = mentionedJids.map(jid => `• @${getNumberFromJid(jid)}`).join('\n');
-        responseText = header + list;
-    } else if (cmd === 'everyone') {
-        const prompt = text || tu('hidetag.everyone_default');
-        responseText = tu('hidetag.everyone_header') + '\n\n' + prompt;
+      await client.message.send(m.chat, payload, { mentions: mentionedJids });
     } else {
-        const q = m.quoted || m;
-        responseText = text || q.text || '';
-
-        if (q.mtype === 'imageMessage') targetMedia = { type: 'image', mimetype: 'image/jpeg' };
-        else if (q.mtype === 'videoMessage') targetMedia = { type: 'video', mimetype: 'video/mp4' };
-        else if (q.mtype === 'stickerMessage') targetMedia = { type: 'sticker' };
-        else if (q.mtype === 'audioMessage') targetMedia = { type: 'audio', mimetype: 'audio/mp4', ptt: q.msg?.ptt || false };
-        else if (q.mtype === 'documentMessage') targetMedia = { type: 'document', mimetype: 'application/octet-stream', fileName: q.msg?.fileName || 'document' };
-
-        if (!responseText && !targetMedia) {
-            return reply(tu('hidetag.no_input', { cmd }));
+      await client.message.send(
+        m.chat,
+        {
+          type: 'text',
+          text: responseText,
+          contextInfo: { mentionedJid: mentionedJids }
+        },
+        {
+          mentions: mentionedJids
         }
+      );
     }
-
-    // 5. Kirim Pesan dengan Mentions
-    try {
-        if (targetMedia) {
-            const q = m.quoted || m;
-            const buf = await q.download();
-            const payload = {
-                type: targetMedia.type,
-                media: buf,
-                caption: responseText,
-                contextInfo: { mentionedJid: mentionedJids }
-            };
-            if (targetMedia.mimetype) payload.mimetype = targetMedia.mimetype;
-            if (targetMedia.fileName) payload.fileName = targetMedia.fileName;
-            if (targetMedia.ptt !== undefined) payload.ptt = targetMedia.ptt;
-
-            await client.message.send(m.chat, payload, { mentions: mentionedJids });
-        } else {
-            await client.message.send(m.chat, {
-                type: 'text',
-                text: responseText,
-                contextInfo: { mentionedJid: mentionedJids }
-            }, {
-                mentions: mentionedJids
-            });
-        }
-    } catch (err) {
-        console.error('[Hidetag Send Error]', err);
-        throw err;
-    }
+  } catch (err) {
+    console.error('[Hidetag Send Error]', err);
+    throw err;
+  }
 };
 
 handler.command = ['hidetag', 'tagall', 'totag', 'everyone', 'pengumuman', 'announce'];

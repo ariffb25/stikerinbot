@@ -1,35 +1,35 @@
 const handler = async (m, { text, args, command, isOwner, reply, tu }) => {
-    if (!isOwner) {
-        return reply(tu('owner.only'));
+  if (!isOwner) {
+    return reply(tu('owner.only'));
+  }
+
+  const chatId = m.chat;
+  if (!global.db?.data?.chats) global.db.data.chats = {};
+  if (!global.db.data.chats[chatId]) global.db.data.chats[chatId] = {};
+
+  const chatData = global.db.data.chats[chatId];
+  const cmd = command.toLowerCase();
+  const action = (args[0] || '').toLowerCase();
+
+  // Logika unmute
+  if (cmd === 'unmutebot' || action === 'off' || action === 'buka' || action === 'unmute') {
+    if (!chatData.isMuted) {
+      return reply(tu('mutebot.not_muted'));
     }
+    chatData.isMuted = false;
+    global.db?.scheduleSave();
+    return reply(tu('mutebot.unmuted'));
+  }
 
-    const chatId = m.chat;
-    if (!global.db?.data?.chats) global.db.data.chats = {};
-    if (!global.db.data.chats[chatId]) global.db.data.chats[chatId] = {};
-
-    const chatData = global.db.data.chats[chatId];
-    const cmd = command.toLowerCase();
-    const action = (args[0] || '').toLowerCase();
-
-    // Logika unmute
-    if (cmd === 'unmutebot' || action === 'off' || action === 'buka' || action === 'unmute') {
-        if (!chatData.isMuted) {
-            return reply(tu('mutebot.not_muted'));
-        }
-        chatData.isMuted = false;
-        global.db?.scheduleSave();
-        return reply(tu('mutebot.unmuted'));
+  // Logika mute
+  if (cmd === 'mutebot' || action === 'on' || action === 'mute') {
+    if (chatData.isMuted) {
+      return reply(tu('mutebot.already_muted'));
     }
-
-    // Logika mute
-    if (cmd === 'mutebot' || action === 'on' || action === 'mute') {
-        if (chatData.isMuted) {
-            return reply(tu('mutebot.already_muted'));
-        }
-        chatData.isMuted = true;
-        global.db?.scheduleSave();
-        return reply(tu('mutebot.muted'));
-    }
+    chatData.isMuted = true;
+    global.db?.scheduleSave();
+    return reply(tu('mutebot.muted'));
+  }
 };
 
 handler.command = ['mutebot', 'unmutebot'];

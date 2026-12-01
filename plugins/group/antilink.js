@@ -1,34 +1,49 @@
 import { resolveGroupAccess } from '../../lib/group_utils.js';
 
 const handler = async (m, { args, command, reply, tu }) => {
-    if (!m.isGroup) {
-        return reply(tu('error.group_only'));
-    }
+  if (!m.isGroup) {
+    return reply(tu('error.group_only'));
+  }
 
-    if (!global.db.data.chats[m.chat]) {
-        global.db.data.chats[m.chat] = { isBanned: false, welcome: true, mute: false, antiLink: false };
-    }
-    const chat = global.db.data.chats[m.chat];
+  if (!global.db.data.chats[m.chat]) {
+    global.db.data.chats[m.chat] = { isBanned: false, welcome: true, mute: false, antiLink: false };
+  }
+  const chat = global.db.data.chats[m.chat];
 
-    const sub = (args[0] || '').toLowerCase();
+  const sub = (args[0] || '').toLowerCase();
 
-    if (!sub || !['on', 'off', 'nyala', 'mati', 'status'].includes(sub)) {
-        const txt = tu('antilink.status_header') + '\n\n' +
-            tu('antilink.current_status', { status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive') }) + '\n\n' +
-            tu('antilink.hint_on', { cmd: command }) + '\n' +
-            tu('antilink.hint_off', { cmd: command }) + '\n\n' +
-            tu('antilink.desc');
-        return reply(txt);
-    }
+  if (!sub || !['on', 'off', 'nyala', 'mati', 'status'].includes(sub)) {
+    const txt =
+      tu('antilink.status_header') +
+      '\n\n' +
+      tu('antilink.current_status', {
+        status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive')
+      }) +
+      '\n\n' +
+      tu('antilink.hint_on', { cmd: command }) +
+      '\n' +
+      tu('antilink.hint_off', { cmd: command }) +
+      '\n\n' +
+      tu('antilink.desc');
+    return reply(txt);
+  }
 
-    if (sub === 'status') {
-        return reply(tu('antilink.query_status', { status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive') }));
-    }
+  if (sub === 'status') {
+    return reply(
+      tu('antilink.query_status', {
+        status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive')
+      })
+    );
+  }
 
-    chat.antiLink = ['on', 'nyala'].includes(sub);
-    global.db.scheduleSave();
+  chat.antiLink = ['on', 'nyala'].includes(sub);
+  global.db.scheduleSave();
 
-    return reply(tu('antilink.toggled', { status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive') }));
+  return reply(
+    tu('antilink.toggled', {
+      status: chat.antiLink ? tu('antilink.status_active') : tu('antilink.status_inactive')
+    })
+  );
 };
 
 handler.command = ['antilink', 'antilinkgc', 'nolink'];

@@ -11,9 +11,11 @@ Gunakan wizard instalasi interaktif untuk setup database, nomor bot, dan langsun
 ```bash
 bash setup.sh
 ```
-*(atau via `bun run setup`)*
+
+_(atau via `bun run setup`)_
 
 Wizard akan memandu Anda untuk:
+
 1. Memilih driver database (hanya `sqlite` yang didukung saat ini).
 2. Memasukkan nomor WhatsApp bot (format: `628xxxxxxxxxx`).
 3. Memasukkan nomor WhatsApp Owner.
@@ -24,6 +26,7 @@ Wizard akan memandu Anda untuk:
 ## 🛠️ Instalasi Manual
 
 ### 1. Kebutuhan Sistem (OS Linux / Ubuntu / Debian)
+
 - [Bun](https://bun.sh) (v1.2+)
 - `ffmpeg` (Pengolahan audio & video)
 - `libwebp-tools` & `imagemagick` (Konversi stiker WebP)
@@ -34,17 +37,21 @@ sudo apt update && sudo apt install -y ffmpeg webp imagemagick
 ```
 
 ### 2. Pasang Dependensi
+
 ```bash
 bun install
 ```
 
 ### 3. Konfigurasi Environment (`.env`)
+
 Salin file `.env.example` ke `.env`:
+
 ```bash
 cp .env.example .env
 ```
 
 Contoh isi `.env`:
+
 ```env
 SESSION_DIR=session_auth
 PHONE_NUMBER=6281234567890
@@ -77,6 +84,7 @@ COMMAND_COOLDOWN_MS=1500
 ## 🚀 Menjalankan Bot
 
 ### Mode Development
+
 ```bash
 # Menjalankan langsung
 bun index.js
@@ -86,6 +94,7 @@ bun dev
 ```
 
 ### Pemasangan Production (PM2)
+
 ```bash
 # Menjalankan via PM2
 pm2 start ecosystem.config.cjs
@@ -99,6 +108,7 @@ pm2 logs ambatron
 ```
 
 ### Menjalankan Unit Test
+
 ```bash
 bun test
 ```
@@ -113,13 +123,16 @@ bun run docs:update   # sinkronisasi dokumentasi zapo
 ---
 
 ## 👥 Pengaturan Grup (Welcome, Leave, Promote, Demote)
+
 Bot mendukung template kustom notifikasi keanggotaan grup (khusus Admin grup):
+
 - `.setwelcome <teks>` : Mengatur teks sambutan member baru
 - `.setleave <teks>` : Mengatur teks ucapan member keluar/dikeluarkan
 - `.setpromote <teks>` : Mengatur notifikasi member diangkat jadi Admin
 - `.setdemote <teks>` : Mengatur notifikasi Admin diturunkan pangkat
 
-*Placeholder variabel yang didukung:*
+_Placeholder variabel yang didukung:_
+
 - `@user` : Tag member bersangkutan
 - `@subject` : Nama/judul grup
 - `@desc` : Deskripsi grup
@@ -127,4 +140,5 @@ Bot mendukung template kustom notifikasi keanggotaan grup (khusus Admin grup):
 ---
 
 ## 📄 Lisensi
+
 Proyek ini dilisensikan di bawah lisensi [MIT](LICENSE).

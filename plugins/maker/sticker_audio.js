@@ -40,11 +40,11 @@ function patchProtoInstance(protoInstance) {
     originalStickerEncode: stickerType.encode,
     originalStickerDecode: stickerType.decode,
     originalMessageEncode: messageType.encode,
-    originalMessageDecode: messageType.decode,
+    originalMessageDecode: messageType.decode
   };
   Object.defineProperty(messageType, '__original', {
     value: original,
-    configurable: true,
+    configurable: true
   });
   const { originalStickerEncode, originalMessageEncode } = original;
 
@@ -83,11 +83,11 @@ function patchProtoInstance(protoInstance) {
 
   Object.defineProperty(messageType, '__audioStickerPatchVersion', {
     value: PATCH_VERSION,
-    configurable: true,
+    configurable: true
   });
   Object.defineProperty(messageType, '__audioStickerPatched', {
     value: true,
-    configurable: true,
+    configurable: true
   });
 }
 
@@ -100,8 +100,11 @@ function sessionKey(m) {
 function getMediaType(m) {
   // Cek apakah pesan itu sendiri (m) adalah audio/visual
   const selfMime = String(m.msg?.mimetype || m.mtype || '').toLowerCase();
-  const selfIsAudio = /audio|ogg|opus|mpeg|mp3|wav|m4a|aac/.test(selfMime) || m.mtype === 'audioMessage';
-  const selfIsVisual = /image|video|webp/.test(selfMime) || ['imageMessage', 'videoMessage', 'stickerMessage'].includes(m.mtype);
+  const selfIsAudio =
+    /audio|ogg|opus|mpeg|mp3|wav|m4a|aac/.test(selfMime) || m.mtype === 'audioMessage';
+  const selfIsVisual =
+    /image|video|webp/.test(selfMime) ||
+    ['imageMessage', 'videoMessage', 'stickerMessage'].includes(m.mtype);
 
   // Jika pesan itu sendiri adalah audio (misal VN baru dikirim membalas bot), utamakan pesan itu sendiri!
   if (selfIsAudio) {
@@ -109,7 +112,7 @@ function getMediaType(m) {
       source: m,
       mime: selfMime,
       visual: false,
-      audio: true,
+      audio: true
     };
   }
 
@@ -117,15 +120,18 @@ function getMediaType(m) {
   const quoted = m.quoted;
   if (quoted) {
     const qMime = String(quoted.msg?.mimetype || quoted.mtype || '').toLowerCase();
-    const qIsAudio = /audio|ogg|opus|mpeg|mp3|wav|m4a|aac/.test(qMime) || quoted.mtype === 'audioMessage';
-    const qIsVisual = /image|video|webp/.test(qMime) || ['imageMessage', 'videoMessage', 'stickerMessage'].includes(quoted.mtype);
+    const qIsAudio =
+      /audio|ogg|opus|mpeg|mp3|wav|m4a|aac/.test(qMime) || quoted.mtype === 'audioMessage';
+    const qIsVisual =
+      /image|video|webp/.test(qMime) ||
+      ['imageMessage', 'videoMessage', 'stickerMessage'].includes(quoted.mtype);
 
     if (qIsAudio || qIsVisual) {
       return {
         source: quoted,
         mime: qMime,
         visual: qIsVisual,
-        audio: qIsAudio,
+        audio: qIsAudio
       };
     }
   }
@@ -135,7 +141,7 @@ function getMediaType(m) {
     source: m,
     mime: selfMime,
     visual: selfIsVisual,
-    audio: selfIsAudio,
+    audio: selfIsAudio
   };
 }
 
@@ -145,7 +151,14 @@ function purgeExpiredSessions(now = Date.now()) {
   }
 }
 
-async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimated = false, tu = global.t) {
+async function sendAudioSticker(
+  client,
+  m,
+  stickerBuffer,
+  audioBuffer,
+  isAnimated = false,
+  tu = global.t
+) {
   patchProtoInstance(proto);
   const opusBuffer = await convertToVoiceNote(audioBuffer);
   if (!opusBuffer?.length) throw new Error(tu('sticker_audio.err_opus_fail'));
@@ -153,12 +166,12 @@ async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimate
   const [stickerUpload, audioUpload] = await Promise.all([
     client.message.upload(stickerBuffer, {
       type: 'sticker',
-      mimetype: 'image/webp',
+      mimetype: 'image/webp'
     }),
     client.message.upload(opusBuffer, {
       type: 'ptt',
-      mimetype: 'audio/ogg; codecs=opus',
-    }),
+      mimetype: 'audio/ogg; codecs=opus'
+    })
   ]);
 
   const stickerMessage = {
@@ -168,15 +181,15 @@ async function sendAudioSticker(client, m, stickerBuffer, audioBuffer, isAnimate
     audioMessage: {
       ...audioUpload,
       mimetype: 'audio/ogg; codecs=opus',
-      ptt: true,
-    },
+      ptt: true
+    }
   };
 
   await client.message.send(
     m.chat,
     {
       audioStickerMessage: { message: { stickerMessage } },
-      stickerMessage,
+      stickerMessage
     },
     { quote: { key: m.key } }
   );
@@ -208,14 +221,7 @@ async function convertToAudioSticker(client, m, commandTrigger, tu = global.t) {
     try {
       const audioBytes = await source.download?.();
       if (!audioBytes?.length) throw new Error(tu('sticker_audio.err_audio_download'));
-      await sendAudioSticker(
-        client,
-        m,
-        session.sticker,
-        audioBytes,
-        session.isAnimated,
-        tu
-      );
+      await sendAudioSticker(client, m, session.sticker, audioBytes, session.isAnimated, tu);
       sessions.delete(key);
       return;
     } catch (error) {
@@ -252,7 +258,7 @@ async function convertToAudioSticker(client, m, commandTrigger, tu = global.t) {
     sticker: stickerBuffer,
     expiresAt: Date.now() + 120000,
     processing: false,
-    isAnimated: false,
+    isAnimated: false
   });
 
   if (m.reply) {
@@ -289,28 +295,27 @@ const handler = async (m, extra) => {
 
   session.processing = true;
   if (typeof m.react === 'function') {
-    try { await m.react('⏳'); } catch (_) {}
+    try {
+      await m.react('⏳');
+    } catch (_) {}
   }
   try {
     const audioBuffer = await source.download?.();
     if (!audioBuffer?.length) throw new Error(tu('sticker_audio.err_audio_download'));
-    await sendAudioSticker(
-      client,
-      m,
-      session.sticker,
-      audioBuffer,
-      session.isAnimated,
-      tu
-    );
+    await sendAudioSticker(client, m, session.sticker, audioBuffer, session.isAnimated, tu);
     sessions.delete(key);
     if (typeof m.react === 'function') {
-      try { await m.react('✅'); } catch (_) {}
+      try {
+        await m.react('✅');
+      } catch (_) {}
     }
     return true;
   } catch (error) {
     session.processing = false;
     if (typeof m.react === 'function') {
-      try { await m.react('❌'); } catch (_) {}
+      try {
+        await m.react('❌');
+      } catch (_) {}
     }
     throw error;
   }

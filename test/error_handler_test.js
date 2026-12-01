@@ -11,7 +11,9 @@ test('handlePluginError sends friendly message to regular user and notifies owne
     chat: '12345@g.us',
     name: 'Budi',
     isOwner: false,
-    reply: async (txt) => { userReply = txt; }
+    reply: async (txt) => {
+      userReply = txt;
+    }
   };
 
   const mockClient = {
@@ -46,15 +48,22 @@ test('owner juga menerima pesan ramah, detail hanya ke DM owner', async () => {
     chat: '12345@g.us',
     name: 'Owner',
     isOwner: true,
-    reply: async (t) => { replyTxt = t; }
+    reply: async (t) => {
+      replyTxt = t;
+    }
   };
   const mockClient = {
-    sendMessage: async (jid, content) => { report = { jid, content }; return { id: 'X' }; }
+    sendMessage: async (jid, content) => {
+      report = { jid, content };
+      return { id: 'X' };
+    }
   };
 
   await handlePluginError(new Error('boom detail'), mOwner, { client: mockClient, command: 'o' });
 
-  expect(replyTxt).toBe('⚠️ Terjadi kendala saat memproses permintaan. Silakan coba lagi nanti ya!');
+  expect(replyTxt).toBe(
+    '⚠️ Terjadi kendala saat memproses permintaan. Silakan coba lagi nanti ya!'
+  );
   expect(replyTxt).not.toContain('boom detail');
   expect(report.content.text).toContain('boom detail');
 });
@@ -72,7 +81,10 @@ test('tanpa nomor owner => laporan dikirim ke nomor bot sendiri (self mode)', as
   };
   const mockClient = {
     user: { id: '628777777777:12@s.whatsapp.net' },
-    sendMessage: async (jid, content) => { sentTo = { jid, content }; return { id: 'X' }; }
+    sendMessage: async (jid, content) => {
+      sentTo = { jid, content };
+      return { id: 'X' };
+    }
   };
 
   await handlePluginError(new Error('self mode err'), mUser, { client: mockClient, command: 's' });
@@ -82,10 +94,10 @@ test('tanpa nomor owner => laporan dikirim ke nomor bot sendiri (self mode)', as
   expect(sentTo.content.text).toContain('self mode err');
 });
 
-test('plugin reaction handles warning response as ❌ instead of ✅', async () => {
+test('plugin reaction handles warning response as ⚠️ instead of ✅/❌', async () => {
   const { handlePluginMessage, loadPlugins } = await import('../lib/plugin_manager.js');
   await loadPlugins();
-  
+
   let reactions = [];
   let replies = [];
 
@@ -121,7 +133,7 @@ test('plugin reaction handles warning response as ❌ instead of ✅', async () 
   expect(replies.length).toBeGreaterThan(0);
   expect(replies[0]).toContain('⚠️ Kirim foto/video');
   expect(reactions).toContain('⏳');
-  expect(reactions).toContain('❌');
+  expect(reactions).toContain('⚠️');
   expect(reactions).not.toContain('✅');
+  expect(reactions).not.toContain('❌');
 });
-

@@ -32,6 +32,7 @@ db/
 *.sqlite*
 database.json
 *_database.json
+.eslintcache
 
 # Temporary & Runtime files
 tmp/*

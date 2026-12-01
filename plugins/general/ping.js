@@ -23,14 +23,19 @@ const handler = async (m, { tu = global.t } = {}) => {
   const memUsage = (process.memoryUsage().rss / 1024 / 1024).toFixed(2);
   const latency = (performance.now() - start).toFixed(2);
 
-  await m.reply(tu('ping.message', {
-    latency,
-    d: days, h: hours, m: minutes, s: seconds,
-    runtime,
-    used: memUsage,
-    total: (os.totalmem() / 1024 / 1024 / 1024).toFixed(1),
-    type: config.database.type.toUpperCase()
-  }));
+  await m.reply(
+    tu('ping.message', {
+      latency,
+      d: days,
+      h: hours,
+      m: minutes,
+      s: seconds,
+      runtime,
+      used: memUsage,
+      total: (os.totalmem() / 1024 / 1024 / 1024).toFixed(1),
+      type: config.database.type.toUpperCase()
+    })
+  );
 };
 
 handler.command = ['ping', 'speed', 'p'];

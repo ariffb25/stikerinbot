@@ -24,7 +24,12 @@ const formatDuration = (seconds) => {
 const calculateCpuTimes = (cpus) => {
   return cpus.map((cpu) => {
     const times = cpu.times || { user: 0, nice: 0, sys: 0, idle: 0, irq: 0 };
-    const total = (times.user || 0) + (times.nice || 0) + (times.sys || 0) + (times.idle || 0) + (times.irq || 0);
+    const total =
+      (times.user || 0) +
+      (times.nice || 0) +
+      (times.sys || 0) +
+      (times.idle || 0) +
+      (times.irq || 0);
     const safeTotal = total > 0 ? total : 1;
     return {
       model: cpu.model || 'Unknown CPU',
@@ -49,10 +54,16 @@ const handler = async (m, { reply, tu }) => {
   const osVer = typeof os.version === 'function' ? os.version() : '';
   const endian = typeof os.endianness === 'function' ? os.endianness() : '';
   const devNull = os.devNull || '/dev/null';
-  const parallelism = typeof os.availableParallelism === 'function' ? os.availableParallelism() : (os.cpus()?.length || 1);
+  const parallelism =
+    typeof os.availableParallelism === 'function'
+      ? os.availableParallelism()
+      : os.cpus()?.length || 1;
   const sysUptime = os.uptime();
   const botUptime = process.uptime();
-  const loadAvg = os.loadavg().map((n) => n.toFixed(2)).join(', ');
+  const loadAvg = os
+    .loadavg()
+    .map((n) => n.toFixed(2))
+    .join(', ');
   const tmpDir = os.tmpdir ? os.tmpdir() : '/tmp';
   const processPriority = typeof os.getPriority === 'function' ? os.getPriority(process.pid) : 0;
   const totalSignals = Object.keys(os.constants?.signals || {}).length;
@@ -76,21 +87,30 @@ const handler = async (m, { reply, tu }) => {
 
   // Process & V8 Memory
   const mem = process.memoryUsage();
-  const fastRss = typeof process.memoryUsage.rss === 'function' ? process.memoryUsage.rss() : mem.rss;
+  const fastRss =
+    typeof process.memoryUsage.rss === 'function' ? process.memoryUsage.rss() : mem.rss;
   const heap = typeof v8.getHeapStatistics === 'function' ? v8.getHeapStatistics() : {};
-  const heapSpaces = typeof v8.getHeapSpaceStatistics === 'function' ? v8.getHeapSpaceStatistics() : [];
-  const heapCode = typeof v8.getHeapCodeStatistics === 'function' ? v8.getHeapCodeStatistics() : null;
-  const v8VersionTag = typeof v8.cachedDataVersionTag === 'function' ? v8.cachedDataVersionTag() : null;
+  const heapSpaces =
+    typeof v8.getHeapSpaceStatistics === 'function' ? v8.getHeapSpaceStatistics() : [];
+  const heapCode =
+    typeof v8.getHeapCodeStatistics === 'function' ? v8.getHeapCodeStatistics() : null;
+  const v8VersionTag =
+    typeof v8.cachedDataVersionTag === 'function' ? v8.cachedDataVersionTag() : null;
   const cppHeap = typeof v8.getCppHeapStatistics === 'function' ? v8.getCppHeapStatistics() : null;
   const resUsage = typeof process.resourceUsage === 'function' ? process.resourceUsage() : null;
   const cpuUsage = typeof process.cpuUsage === 'function' ? process.cpuUsage() : null;
-  const procAvailMem = typeof process.availableMemory === 'function' ? process.availableMemory() : null;
-  const procConstrainedMem = typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : null;
+  const procAvailMem =
+    typeof process.availableMemory === 'function' ? process.availableMemory() : null;
+  const procConstrainedMem =
+    typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : null;
 
   // Process Execution & Event Loop State
-  const activeHandles = typeof process._getActiveHandles === 'function' ? process._getActiveHandles().length : null;
-  const activeRequests = typeof process._getActiveRequests === 'function' ? process._getActiveRequests().length : null;
-  const activeResources = typeof process.getActiveResourcesInfo === 'function' ? process.getActiveResourcesInfo() : [];
+  const activeHandles =
+    typeof process._getActiveHandles === 'function' ? process._getActiveHandles().length : null;
+  const activeRequests =
+    typeof process._getActiveRequests === 'function' ? process._getActiveRequests().length : null;
+  const activeResources =
+    typeof process.getActiveResourcesInfo === 'function' ? process.getActiveResourcesInfo() : [];
   const hrTimeNs = typeof process.hrtime?.bigint === 'function' ? process.hrtime.bigint() : null;
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || process.env.TZ || '-';
   const locale = Intl.DateTimeFormat().resolvedOptions().locale || '-';
@@ -132,7 +152,8 @@ const handler = async (m, { reply, tu }) => {
     totalTimes.idle += t.idle || 0;
     totalTimes.irq += t.irq || 0;
   }
-  const sumTotal = totalTimes.user + totalTimes.nice + totalTimes.sys + totalTimes.idle + totalTimes.irq;
+  const sumTotal =
+    totalTimes.user + totalTimes.nice + totalTimes.sys + totalTimes.idle + totalTimes.irq;
   const safeSum = sumTotal > 0 ? sumTotal : 1;
   const avgCpu = {
     user: ((totalTimes.user / safeSum) * 100).toFixed(2),
@@ -150,15 +171,17 @@ const handler = async (m, { reply, tu }) => {
   const bunRevision = (typeof Bun !== 'undefined' ? Bun.revision : process.revision) || '-';
   const isMainThread = typeof Bun !== 'undefined' ? Bun.isMainThread : true;
   const perfNow = typeof performance?.now === 'function' ? performance.now().toFixed(3) : null;
-  const perfOrigin = typeof performance?.timeOrigin === 'number'
-    ? new Date(performance.timeOrigin).toISOString()
-    : null;
+  const perfOrigin =
+    typeof performance?.timeOrigin === 'number'
+      ? new Date(performance.timeOrigin).toISOString()
+      : null;
   const navConcurrency = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : null;
   const envLang = process.env.LANG || process.env.LANGUAGE || '-';
   const envTerm = process.env.TERM || '-';
-  const isBuildingSnapshot = typeof v8.startupSnapshot?.isBuildingSnapshot === 'function'
-    ? v8.startupSnapshot.isBuildingSnapshot()
-    : false;
+  const isBuildingSnapshot =
+    typeof v8.startupSnapshot?.isBuildingSnapshot === 'function'
+      ? v8.startupSnapshot.isBuildingSnapshot()
+      : false;
 
   // Active Features
   const features = process.features || {};
@@ -176,12 +199,21 @@ const handler = async (m, { reply, tu }) => {
   text += tu('srv.uid_gid', { uid: uid ?? '-', euid: euidS, gid: gid ?? '-', egid: egidS }) + '\n';
   if (groups && groups.length > 0) text += tu('srv.supp_groups', { v: groups.join(', ') }) + '\n';
   text += tu('srv.tz_locale', { tz, locale }) + '\n';
-  text += tu('srv.platform', { v: `${platform} (${arch}, ${endian || 'LE'}, ${reportHeader.wordSize || 64}-bit)` }) + '\n';
+  text +=
+    tu('srv.platform', {
+      v: `${platform} (${arch}, ${endian || 'LE'}, ${reportHeader.wordSize || 64}-bit)`
+    }) + '\n';
   text += tu('srv.os', { v: `${type} ${release}` }) + '\n';
   if (osVer) text += tu('srv.kernel', { v: osVer }) + '\n';
-  if (reportHeader.glibcVersionRuntime) text += tu('srv.glibc', { v: reportHeader.glibcVersionRuntime }) + '\n';
+  if (reportHeader.glibcVersionRuntime)
+    text += tu('srv.glibc', { v: reportHeader.glibcVersionRuntime }) + '\n';
   text += tu('srv.interfaces', { v: ifaceList.join(', ') || '-' }) + '\n';
-  text += tu('srv.ram_server', { used: formatBytes(usedMem), total: formatBytes(totalMem), pct: ((usedMem / (totalMem || 1)) * 100).toFixed(2) }) + '\n';
+  text +=
+    tu('srv.ram_server', {
+      used: formatBytes(usedMem),
+      total: formatBytes(totalMem),
+      pct: ((usedMem / (totalMem || 1)) * 100).toFixed(2)
+    }) + '\n';
   text += tu('srv.free_ram', { v: formatBytes(freeMem) }) + '\n';
   text += tu('srv.server_uptime', { v: formatDuration(sysUptime) }) + '\n';
   text += tu('srv.bot_uptime', { v: formatDuration(botUptime) }) + '\n';
@@ -191,10 +223,18 @@ const handler = async (m, { reply, tu }) => {
   text += tu('srv.pid', { pid: process.pid, ppid: process.ppid }) + '\n\n';
 
   text += `\n${tu('srv.runtime_versions')}\n`;
-  text += tu('srv.engine', { v: typeof process.versions.bun !== 'undefined' ? `Bun v${process.versions.bun}` : `Node.js ${process.version}` }) + '\n';
+  text +=
+    tu('srv.engine', {
+      v:
+        typeof process.versions.bun !== 'undefined'
+          ? `Bun v${process.versions.bun}`
+          : `Node.js ${process.version}`
+    }) + '\n';
   text += tu('srv.node_api', { v: compVers.node || process.versions.node || '-' }) + '\n';
   text += tu('srv.v8', { v: compVers.v8 || process.versions.v8 || '-' }) + '\n';
-  text += tu('srv.typescript', { v: compVers.typescript || '-', napi: process.versions.napi || '-' }) + '\n';
+  text +=
+    tu('srv.typescript', { v: compVers.typescript || '-', napi: process.versions.napi || '-' }) +
+    '\n';
   text += tu('srv.sqlite', { v: compVers.sqlite || process.versions.sqlite || '-' }) + '\n';
   text += tu('srv.openssl', { v: compVers.openssl || process.versions.openssl || '-' }) + '\n';
   text += tu('srv.libuv', { v: compVers.uv || process.versions.uv || '-' }) + '\n';
@@ -207,16 +247,29 @@ const handler = async (m, { reply, tu }) => {
   text += tu('srv.mem_external', { v: formatBytes(mem.external) }) + '\n';
   text += tu('srv.mem_array_buffers', { v: formatBytes(mem.arrayBuffers) }) + '\n';
   if (procAvailMem) text += tu('srv.mem_proc_avail', { v: formatBytes(procAvailMem) }) + '\n';
-  if (procConstrainedMem) text += tu('srv.mem_constrained', { v: formatBytes(procConstrainedMem) }) + '\n';
-  if (heap.heap_size_limit) text += tu('srv.mem_heap_limit', { v: formatBytes(heap.heap_size_limit) }) + '\n';
-  if (heap.peak_malloced_memory) text += tu('srv.mem_peak', { v: formatBytes(heap.peak_malloced_memory) }) + '\n';
+  if (procConstrainedMem)
+    text += tu('srv.mem_constrained', { v: formatBytes(procConstrainedMem) }) + '\n';
+  if (heap.heap_size_limit)
+    text += tu('srv.mem_heap_limit', { v: formatBytes(heap.heap_size_limit) }) + '\n';
+  if (heap.peak_malloced_memory)
+    text += tu('srv.mem_peak', { v: formatBytes(heap.peak_malloced_memory) }) + '\n';
 
   if (resUsage) {
     text += `\n${tu('srv.resource_metrics')}\n`;
-    text += tu('srv.cpu_user_sys', { user: (resUsage.userCPUTime / 1000).toFixed(2), sys: (resUsage.systemCPUTime / 1000).toFixed(2) }) + '\n';
+    text +=
+      tu('srv.cpu_user_sys', {
+        user: (resUsage.userCPUTime / 1000).toFixed(2),
+        sys: (resUsage.systemCPUTime / 1000).toFixed(2)
+      }) + '\n';
     text += tu('srv.max_rss', { v: formatBytes(resUsage.maxRSS * 1024) }) + '\n';
-    text += tu('srv.page_faults', { minor: resUsage.minorPageFault, major: resUsage.majorPageFault }) + '\n';
-    text += tu('srv.context_switches', { vol: resUsage.voluntaryContextSwitches, invol: resUsage.involuntaryContextSwitches }) + '\n';
+    text +=
+      tu('srv.page_faults', { minor: resUsage.minorPageFault, major: resUsage.majorPageFault }) +
+      '\n';
+    text +=
+      tu('srv.context_switches', {
+        vol: resUsage.voluntaryContextSwitches,
+        invol: resUsage.involuntaryContextSwitches
+      }) + '\n';
   }
 
   text += `\n${tu('srv.total_cpu_usage')}\n`;
@@ -228,9 +281,13 @@ const handler = async (m, { reply, tu }) => {
 
   text += `${tu('srv.cpu_cores', { n: cpus.length })}\n`;
   text += cpus
-    .map((c, i) =>
-      tu('srv.core', { i: i + 1, model: c.model, speed: c.speed }) + '\n' +
-      ['user', 'nice', 'sys', 'idle', 'irq'].map(k => tu('srv.cpu_usage_row', { key: k, val: c[k] })).join('\n')
+    .map(
+      (c, i) =>
+        tu('srv.core', { i: i + 1, model: c.model, speed: c.speed }) +
+        '\n' +
+        ['user', 'nice', 'sys', 'idle', 'irq']
+          .map((k) => tu('srv.cpu_usage_row', { key: k, val: c[k] }))
+          .join('\n')
     )
     .join('\n\n');
 

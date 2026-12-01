@@ -13,89 +13,108 @@ export const COBALT_PROVIDERS = ['cobaltPublic', 'cobalt'];
  * @returns {{ data: object, provider: string }}
  */
 export async function resolveCobaltData(requestFn, payload, timeout = 60000) {
-    const opts = {
-        method: 'POST',
-        timeout,
-        headers: { Accept: 'application/json' },
-        data: payload
-    };
+  const opts = {
+    method: 'POST',
+    timeout,
+    headers: { Accept: 'application/json' },
+    data: payload
+  };
 
-    let lastErr;
-    for (const name of COBALT_PROVIDERS) {
-        try {
-            const data = await requestFn(name, '/', {}, opts);
-            if (data && data.status !== 'error') return { data, provider: name };
-            lastErr = new Error(data?.error?.code || data?.error?.message || 'error');
-        } catch (err) {
-            lastErr = err;
-        }
+  let lastErr;
+  for (const name of COBALT_PROVIDERS) {
+    try {
+      const data = await requestFn(name, '/', {}, opts);
+      if (data && data.status !== 'error') return { data, provider: name };
+      lastErr = new Error(data?.error?.code || data?.error?.message || 'error');
+    } catch (err) {
+      lastErr = err;
     }
-    throw lastErr || new Error(global.t('downloader.cobalt_all_failed'));
+  }
+  throw lastErr || new Error(global.t('downloader.cobalt_all_failed'));
 }
 
 const handler = async (m, { client, from, text, usedPrefix, command, reply, tu }) => {
-    let input = (text || '').trim();
-    if (!input && m.quoted) input = (m.quoted.text || m.quoted.caption || '').trim();
+  let input = (text || '').trim();
+  if (!input && m.quoted) input = (m.quoted.text || m.quoted.caption || '').trim();
 
-    const link = input.match(/https?:\/\/\S+/)?.[0];
-    if (!link) {
-        return reply(tu('downloader.cobalt_no_link', { prefix: usedPrefix || '.', cmd: command }));
+  const link = input.match(/https?:\/\/\S+/)?.[0];
+  if (!link) {
+    return reply(tu('downloader.cobalt_no_link', { prefix: usedPrefix || '.', cmd: command }));
+  }
+
+  const wantAudio = /\b(audio|mp3|lagu|musik|sound)\b/i.test(input.replace(link, ''));
+  const quoted = { key: m.key };
+
+  let data;
+  ({ data } = await resolveCobaltData(requestApi, {
+    url: link,
+    downloadMode: wantAudio ? 'audio' : 'auto',
+    audioFormat: 'mp3',
+    videoQuality: '1080',
+    filenameStyle: 'basic',
+    youtubeVideoCodec: 'h264'
+  }));
+
+  if (data?.status === 'error') {
+    const svc = data.error?.context?.service;
+    throw new Error(
+      tu('downloader.cobalt_api_error', {
+        code: data.error?.code || 'error',
+        svc: svc ? ' (' + svc + ')' : ''
+      })
+    );
+  }
+
+  if (data?.status === 'redirect' || data?.status === 'tunnel') {
+    if (!data.url) throw new Error(tu('downloader.cobalt_no_url'));
+    await sendMedia(client, from, data.url, data.filename, quoted, tu);
+    return;
+  }
+
+  if (data?.status === 'picker') {
+    const items = (data.picker || []).slice(0, 10); // ponytail: cap 10 item; naikkan kalau carousel panjang
+    for (const item of items) {
+      const type = item.type === 'photo' ? 'image' : 'video';
+      await client.sendMessage(from, { [type]: { url: item.url } }, { quoted }).catch(() => {});
     }
-
-    const wantAudio = /\b(audio|mp3|lagu|musik|sound)\b/i.test(input.replace(link, ''));
-    const quoted = { key: m.key };
-
-    let data;
-    ({ data } = await resolveCobaltData(requestApi, {
-        url: link,
-        downloadMode: wantAudio ? 'audio' : 'auto',
-        audioFormat: 'mp3',
-        videoQuality: '1080',
-        filenameStyle: 'basic',
-        youtubeVideoCodec: 'h264'
-    }));
-
-    if (data?.status === 'error') {
-        const svc = data.error?.context?.service;
-        throw new Error(tu('downloader.cobalt_api_error', { code: data.error?.code || 'error', svc: svc ? ' (' + svc + ')' : '' }));
+    if (data.audio) {
+      await client
+        .sendMessage(
+          from,
+          { audio: { url: data.audio }, mimetype: 'audio/mpeg', ptt: false },
+          { quoted }
+        )
+        .catch(() => {});
     }
+    if (!items.length && !data.audio) throw new Error(tu('downloader.cobalt_no_media'));
+    return;
+  }
 
-    if (data?.status === 'redirect' || data?.status === 'tunnel') {
-        if (!data.url) throw new Error(tu('downloader.cobalt_no_url'));
-        await sendMedia(client, from, data.url, data.filename, quoted, tu);
-        return;
-    }
-
-    if (data?.status === 'picker') {
-        const items = (data.picker || []).slice(0, 10); // ponytail: cap 10 item; naikkan kalau carousel panjang
-        for (const item of items) {
-            const type = item.type === 'photo' ? 'image' : 'video';
-            await client.sendMessage(from, { [type]: { url: item.url } }, { quoted }).catch(() => {});
-        }
-        if (data.audio) {
-            await client.sendMessage(from, { audio: { url: data.audio }, mimetype: 'audio/mpeg', ptt: false }, { quoted }).catch(() => {});
-        }
-        if (!items.length && !data.audio) throw new Error(tu('downloader.cobalt_no_media'));
-        return;
-    }
-
-    // ponytail: asumsi instance proses server-side (default FORCE_LOCAL_PROCESSING=never); tambah merge ffmpeg lokal kalau instance dipaksa local-processing
-    return reply(tu('downloader.cobalt_local'));
+  // ponytail: asumsi instance proses server-side (default FORCE_LOCAL_PROCESSING=never); tambah merge ffmpeg lokal kalau instance dipaksa local-processing
+  return reply(tu('downloader.cobalt_local'));
 };
 
 async function sendMedia(client, from, url, filename = '', quoted, tu = global.t) {
-    const name = filename || 'cobalt';
-    const caption = tu('downloader.cobalt_caption', { name });
-    if (AUDIO_EXT.test(name)) {
-        return client.sendMessage(from, { audio: { url }, mimetype: 'audio/mpeg', ptt: false }, { quoted });
-    }
-    if (IMAGE_EXT.test(name)) {
-        return client.sendMessage(from, { image: { url }, caption }, { quoted });
-    }
-    if (GIF_EXT.test(name)) {
-        return client.sendMessage(from, { document: { url }, mimetype: 'image/gif', fileName: name, caption }, { quoted });
-    }
-    return client.sendMessage(from, { video: { url }, caption }, { quoted });
+  const name = filename || 'cobalt';
+  const caption = tu('downloader.cobalt_caption', { name });
+  if (AUDIO_EXT.test(name)) {
+    return client.sendMessage(
+      from,
+      { audio: { url }, mimetype: 'audio/mpeg', ptt: false },
+      { quoted }
+    );
+  }
+  if (IMAGE_EXT.test(name)) {
+    return client.sendMessage(from, { image: { url }, caption }, { quoted });
+  }
+  if (GIF_EXT.test(name)) {
+    return client.sendMessage(
+      from,
+      { document: { url }, mimetype: 'image/gif', fileName: name, caption },
+      { quoted }
+    );
+  }
+  return client.sendMessage(from, { video: { url }, caption }, { quoted });
 }
 
 handler.command = ['cobalt', 'dl', 'download', 'unduh'];

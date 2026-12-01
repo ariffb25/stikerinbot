@@ -3,21 +3,15 @@ import {
   WaClient,
   createStore,
   createPinoLogger,
-  fetchLatestWaWebVersion,
-  downloadMediaMessage,
-  unwrapMessage,
-  getContentType
+  fetchLatestWaWebVersion
 } from 'zapo-js';
 import { createSqliteStore } from '@zapo-js/store-sqlite';
 import { createMediaProcessor } from '@zapo-js/media-utils';
 import './lib/database.js';
-import fs from 'fs';
-import { tmpdir } from 'os';
 import path from 'path';
-import axios from 'axios';
 import qrcode from 'qrcode-terminal';
 
-import { resolvePhoneNumberFromMsg, resolvePhoneNumberFromLid } from './lib/lid_helper.js';
+import { resolvePhoneNumberFromMsg } from './lib/lid_helper.js';
 import { restoreClonedSessions } from './lib/jadibot_zapo.js';
 import {
   loadPlugins,
@@ -35,30 +29,22 @@ import { evaluateAntiCall } from './lib/anti_call.js';
 import { messageCache } from './lib/message_cache.js';
 import { printMessageLog, logger } from './lib/logger.js';
 import { renderTerminalImage } from './lib/terminal_image.js';
-import { getGroupName, invalidateGroupCache } from './lib/group_utils.js';
+import { invalidateGroupCache } from './lib/group_utils.js';
 import { normalizeMentions } from './lib/mention.js';
 import {
   setChatName,
   markSentMessageId,
-  sentMessageIds,
+  hasSentMessageId,
   resolveChatTargetName,
   cleanOldCache
 } from './lib/chat_cache.js';
-import {
-  flushCustomNameDbSync,
-  setCustomName,
-  resolveUserDisplayName
-} from './lib/custom_name.js';
+import { flushCustomNameDbSync } from './lib/custom_name.js';
 import {
   appendChatLog,
   getMessageType,
-  getMessageText,
   parseOutgoingContent,
   toProtoMessage
 } from './lib/message_utils.js';
-
-const AUTH_DIR_NAME = process.env.SESSION_DIR || 'session_auth';
-const CHAT_LOG_FILE = path.join('db', `chat-${AUTH_DIR_NAME}.log`);
 
 let client = null;
 
@@ -77,8 +63,6 @@ global.onShutdown = async () => {
     ]);
   } catch (e) {}
 };
-
-
 
 function setupClientMessageLogging(cli) {
   if (!cli?.message || cli.message._sendWrapped) return;
@@ -270,13 +254,14 @@ async function connectToWhatsApp() {
       };
       setupClientMessageLogging(client);
 
-
       // Baileys-compatible sendMessage wrapper for Zapo
       client.sendMessage = async (jid, content, options = {}) => {
         const quoted = options.quoted || content?.contextInfo?.quoted;
         const normalized = await normalizeMentions(content, options, { client, jid });
         content = normalized.content;
-        const sendOpts = quoted ? { ...normalized.options, quote: quoted } : { ...normalized.options };
+        const sendOpts = quoted
+          ? { ...normalized.options, quote: quoted }
+          : { ...normalized.options };
         const mentions = Array.isArray(sendOpts.mentions) ? sendOpts.mentions : [];
 
         let res = null;
@@ -671,7 +656,7 @@ async function connectToWhatsApp() {
     if (!rawMsg.message) return;
 
     // Skip duplicate logging/processing jika pesan sudah tercatat saat dikirim bot sendiri
-    if (rawMsg.key?.id && sentMessageIds.has(rawMsg.key.id)) {
+    if (rawMsg.key?.id && hasSentMessageId(rawMsg.key.id)) {
       return;
     }
 

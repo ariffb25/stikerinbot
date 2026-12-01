@@ -1,54 +1,54 @@
 import { resolveGroupAccess, invalidateGroupCache } from '../../lib/group_utils.js';
 
 const handler = async (m, { client, command, reply, tu }) => {
-    if (!m.isGroup) {
-        return reply(tu('error.group_only'));
+  if (!m.isGroup) {
+    return reply(tu('error.group_only'));
+  }
+
+  const access = await resolveGroupAccess(client, m);
+  if (!access.isAdmin && !m.isOwner) {
+    return reply(tu('error.admin_only'));
+  }
+  if (!access.isBotAdmin && !m.isOwner) {
+    return reply(tu('error.bot_not_admin'));
+  }
+
+  const cmd = (command || '').toLowerCase();
+
+  try {
+    switch (cmd) {
+      case 'close':
+      case 'tutup': {
+        await client.group.setSetting(m.chat, 'announcement', true);
+        invalidateGroupCache(m.chat);
+        return reply(tu('group.setting_close'));
+      }
+
+      case 'open':
+      case 'buka': {
+        await client.group.setSetting(m.chat, 'announcement', false);
+        invalidateGroupCache(m.chat);
+        return reply(tu('group.setting_open'));
+      }
+
+      case 'lock':
+      case 'kunci': {
+        await client.group.setSetting(m.chat, 'restrict', true);
+        invalidateGroupCache(m.chat);
+        return reply(tu('group.setting_lock'));
+      }
+
+      case 'unlock':
+      case 'bukakunci': {
+        await client.group.setSetting(m.chat, 'restrict', false);
+        invalidateGroupCache(m.chat);
+        return reply(tu('group.setting_unlock'));
+      }
     }
-
-    const access = await resolveGroupAccess(client, m);
-    if (!access.isAdmin && !m.isOwner) {
-        return reply(tu('error.admin_only'));
-    }
-    if (!access.isBotAdmin && !m.isOwner) {
-        return reply(tu('error.bot_not_admin'));
-    }
-
-    const cmd = (command || '').toLowerCase();
-
-    try {
-        switch (cmd) {
-            case 'close':
-            case 'tutup': {
-                await client.group.setSetting(m.chat, 'announcement', true);
-                invalidateGroupCache(m.chat);
-                return reply(tu('group.setting_close'));
-            }
-
-            case 'open':
-            case 'buka': {
-                await client.group.setSetting(m.chat, 'announcement', false);
-                invalidateGroupCache(m.chat);
-                return reply(tu('group.setting_open'));
-            }
-
-            case 'lock':
-            case 'kunci': {
-                await client.group.setSetting(m.chat, 'restrict', true);
-                invalidateGroupCache(m.chat);
-                return reply(tu('group.setting_lock'));
-            }
-
-            case 'unlock':
-            case 'bukakunci': {
-                await client.group.setSetting(m.chat, 'restrict', false);
-                invalidateGroupCache(m.chat);
-                return reply(tu('group.setting_unlock'));
-            }
-        }
-    } catch (e) {
-        console.error('[Group Setting Error]', e);
-        throw e;
-    }
+  } catch (e) {
+    console.error('[Group Setting Error]', e);
+    throw e;
+  }
 };
 
 handler.help = ['open', 'close', 'lock', 'unlock'];

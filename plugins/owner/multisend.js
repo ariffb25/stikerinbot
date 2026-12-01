@@ -3,217 +3,245 @@ import { normalizePhone } from '../../lib/group_utils.js';
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const VALIDATE_DELAY = 1000; // jeda antar validasi nomor (ms)
-const SEND_DELAY = 5000;     // jeda antar pengiriman pesan (ms)
-const PROGRESS_EVERY = 5;    // update progress validasi tiap N nomor
+const SEND_DELAY = 5000; // jeda antar pengiriman pesan (ms)
+const PROGRESS_EVERY = 5; // update progress validasi tiap N nomor
 
 /**
  * Cek apakah nomor terdaftar di WhatsApp via profile API Zapo
  */
 async function checkWhatsAppRegistered(client, jid) {
-    if (!client) return false;
-    try {
-        if (client.profile?.getProfiles) {
-            const res = await client.profile.getProfiles([jid]);
-            if (Array.isArray(res) && res.length > 0) {
-                const found = res[0];
-                if (found && (found.jid || found.status !== undefined || found.error === undefined)) {
-                    return true;
-                }
-            }
+  if (!client) return false;
+  try {
+    if (client.profile?.getProfiles) {
+      const res = await client.profile.getProfiles([jid]);
+      if (Array.isArray(res) && res.length > 0) {
+        const found = res[0];
+        if (found && (found.jid || found.status !== undefined || found.error === undefined)) {
+          return true;
         }
-    } catch (e) {}
+      }
+    }
+  } catch (e) {}
 
-    try {
-        if (client.profile?.getStatus) {
-            const st = await client.profile.getStatus(jid);
-            if (st && st.status !== undefined) return true;
-        }
-    } catch (e) {}
+  try {
+    if (client.profile?.getStatus) {
+      const st = await client.profile.getStatus(jid);
+      if (st && st.status !== undefined) return true;
+    }
+  } catch (e) {}
 
-    try {
-        if (client.profile?.getProfilePicture) {
-            const pic = await client.profile.getProfilePicture(jid);
-            if (pic) return true;
-        }
-    } catch (e) {}
+  try {
+    if (client.profile?.getProfilePicture) {
+      const pic = await client.profile.getProfilePicture(jid);
+      if (pic) return true;
+    }
+  } catch (e) {}
 
-    return false;
+  return false;
 }
 
 const handler = async (m, { client, from, text, args, command, isOwner, reply, tu }) => {
-    if (!isOwner) return reply(tu('owner.only'));
+  if (!isOwner) return reply(tu('owner.only'));
 
-    const raw = text.trim();
-    const q = m.quoted || null;
+  const raw = text.trim();
+  const q = m.quoted || null;
 
-    if (!raw) {
-        return reply(tu('multisend.usage', { cmd: command }));
+  if (!raw) {
+    return reply(tu('multisend.usage', { cmd: command }));
+  }
+
+  let rawNumbers = [];
+  let messageText = '';
+
+  // Format 1: Bracket [nomor1, nomor2, ...] <pesan opsional>
+  const bracketMatch = raw.match(/^\[(.*?)\]\s*(.*)$/s);
+  if (bracketMatch) {
+    rawNumbers = bracketMatch[1].split(/[\r\n,;]+/).filter(Boolean);
+    messageText = bracketMatch[2].trim();
+  } else {
+    // Format 2: Baris per baris nomor telepon (mendukung +62 858-1415-3319)
+    const lines = raw
+      .split(/[\r\n,;]+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const numbersFound = [];
+    const extraWords = [];
+
+    for (const line of lines) {
+      const clean = normalizePhone(line);
+      // Cek apakah baris ini adalah nomor telepon
+      if (clean.length >= 10 && clean.length <= 15 && /^[0-9]+$/.test(clean)) {
+        numbersFound.push(clean);
+      } else {
+        extraWords.push(line);
+      }
     }
+    rawNumbers = numbersFound;
+    messageText = extraWords.join('\n').trim();
+  }
 
-    let rawNumbers = [];
-    let messageText = '';
+  // Jika pesan tidak ada di argumen, ambil dari pesan yang di-reply (quoted)
+  if (!messageText && q) {
+    messageText = q.text || q.caption || '';
+  }
 
-    // Format 1: Bracket [nomor1, nomor2, ...] <pesan opsional>
-    const bracketMatch = raw.match(/^\[(.*?)\]\s*(.*)$/s);
-    if (bracketMatch) {
-        rawNumbers = bracketMatch[1].split(/[\r\n,;]+/).filter(Boolean);
-        messageText = bracketMatch[2].trim();
+  if (!messageText && !q) {
+    return reply(tu('multisend.no_message'));
+  }
+
+  const cleaned = rawNumbers
+    .map(normalizePhone)
+    .filter((n) => n && n.length >= 10 && n.length <= 15);
+  const countMap = {};
+  cleaned.forEach((n) => (countMap[n] = (countMap[n] || 0) + 1));
+  const uniqueNumbers = Object.keys(countMap);
+  const duplicates = Object.entries(countMap)
+    .filter(([, c]) => c > 1)
+    .map(([n, c]) => ({ num: n, count: c }));
+
+  if (uniqueNumbers.length === 0) {
+    return reply(tu('multisend.no_valid_numbers'));
+  }
+
+  if (uniqueNumbers.length > 20) {
+    return reply(tu('multisend.too_many', { n: uniqueNumbers.length }));
+  }
+
+  const startedAt = Date.now();
+  const totalEstimate = Math.ceil(
+    (uniqueNumbers.length * VALIDATE_DELAY + uniqueNumbers.length * SEND_DELAY) / 1000
+  );
+  let statusMsg = tu('multisend.validating', { n: uniqueNumbers.length }) + '\n';
+  statusMsg += tu('multisend.validating_estimate', {
+    sec: totalEstimate,
+    n: uniqueNumbers.length,
+    delay: SEND_DELAY / 1000
+  });
+  if (duplicates.length > 0) {
+    statusMsg += '\n' + tu('multisend.validating_dupes', { n: duplicates.length });
+  }
+  await reply(statusMsg);
+
+  const validTargets = [];
+  const notRegistered = [];
+  let success = 0;
+  let failed = 0;
+
+  // 1. Validasi keberadaan nomor di WhatsApp (dengan jeda + estimasi sisa waktu)
+  for (let i = 0; i < uniqueNumbers.length; i++) {
+    const num = uniqueNumbers[i];
+    const targetJid = `${num}@s.whatsapp.net`;
+    const exists = await checkWhatsAppRegistered(client, targetJid);
+    if (exists) {
+      validTargets.push(num);
     } else {
-        // Format 2: Baris per baris nomor telepon (mendukung +62 858-1415-3319)
-        const lines = raw.split(/[\r\n,;]+/).map(l => l.trim()).filter(Boolean);
-        const numbersFound = [];
-        const extraWords = [];
-
-        for (const line of lines) {
-            const clean = normalizePhone(line);
-            // Cek apakah baris ini adalah nomor telepon
-            if (clean.length >= 10 && clean.length <= 15 && /^[0-9]+$/.test(clean)) {
-                numbersFound.push(clean);
-            } else {
-                extraWords.push(line);
-            }
-        }
-        rawNumbers = numbersFound;
-        messageText = extraWords.join('\n').trim();
+      notRegistered.push(num);
     }
 
-    // Jika pesan tidak ada di argumen, ambil dari pesan yang di-reply (quoted)
-    if (!messageText && q) {
-        messageText = q.text || q.caption || '';
+    const done = i + 1;
+    const remainNumbers = uniqueNumbers.length - done;
+    if ((done % PROGRESS_EVERY === 0 || done === uniqueNumbers.length) && remainNumbers > 0) {
+      const remainSec = Math.ceil((remainNumbers * (VALIDATE_DELAY + SEND_DELAY)) / 1000);
+      await reply(
+        tu('multisend.progress_validate', { done, total: uniqueNumbers.length, remain: remainSec })
+      );
     }
+    if (remainNumbers > 0) await delay(VALIDATE_DELAY);
+  }
 
-    if (!messageText && !q) {
-        return reply(tu('multisend.no_message'));
-    }
+  // 2. Kirim pesan hanya ke nomor yang terdaftar
+  const qType = q
+    ? q.mtype || Object.keys(q.msg || {}).find((k) => k.endsWith('Message')) || ''
+    : '';
+  const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'documentMessage', 'stickerMessage'];
+  // Unduh sekali, bukan sekali per nomor
+  const qMedia = MEDIA_TYPES.includes(qType) ? await q.download().catch(() => null) : null;
 
-    const cleaned = rawNumbers.map(cleanPhoneNumber).filter(n => n && n.length >= 10 && n.length <= 15);
-    const countMap = {};
-    cleaned.forEach(n => countMap[n] = (countMap[n] || 0) + 1);
-    const uniqueNumbers = Object.keys(countMap);
-    const duplicates = Object.entries(countMap).filter(([, c]) => c > 1).map(([n, c]) => ({ num: n, count: c }));
-
-    if (uniqueNumbers.length === 0) {
-        return reply(tu('multisend.no_valid_numbers'));
-    }
-
-    if (uniqueNumbers.length > 20) {
-        return reply(tu('multisend.too_many', { n: uniqueNumbers.length }));
-    }
-
-    const startedAt = Date.now();
-    const totalEstimate = Math.ceil((uniqueNumbers.length * VALIDATE_DELAY + uniqueNumbers.length * SEND_DELAY) / 1000);
-    let statusMsg = tu('multisend.validating', { n: uniqueNumbers.length }) + '\n';
-    statusMsg += tu('multisend.validating_estimate', { sec: totalEstimate, n: uniqueNumbers.length, delay: SEND_DELAY / 1000 });
-    if (duplicates.length > 0) {
-        statusMsg += '\n' + tu('multisend.validating_dupes', { n: duplicates.length });
-    }
-    await reply(statusMsg);
-
-    const validTargets = [];
-    const notRegistered = [];
-    let success = 0;
-    let failed = 0;
-
-    // 1. Validasi keberadaan nomor di WhatsApp (dengan jeda + estimasi sisa waktu)
-    for (let i = 0; i < uniqueNumbers.length; i++) {
-        const num = uniqueNumbers[i];
-        const targetJid = `${num}@s.whatsapp.net`;
-        const exists = await checkWhatsAppRegistered(client, targetJid);
-        if (exists) {
-            validTargets.push(num);
-        } else {
-            notRegistered.push(num);
-        }
-
-        const done = i + 1;
-        const remainNumbers = uniqueNumbers.length - done;
-        if ((done % PROGRESS_EVERY === 0 || done === uniqueNumbers.length) && remainNumbers > 0) {
-            const remainSec = Math.ceil((remainNumbers * (VALIDATE_DELAY + SEND_DELAY)) / 1000);
-            await reply(tu('multisend.progress_validate', { done, total: uniqueNumbers.length, remain: remainSec }));
-        }
-        if (remainNumbers > 0) await delay(VALIDATE_DELAY);
-    }
-
-    // 2. Kirim pesan hanya ke nomor yang terdaftar
-    const qType = q ? (q.mtype || Object.keys(q.msg || {}).find((k) => k.endsWith('Message')) || '') : '';
-    const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'documentMessage', 'stickerMessage'];
-    // Unduh sekali, bukan sekali per nomor
-    const qMedia = MEDIA_TYPES.includes(qType) ? await q.download().catch(() => null) : null;
-
-    for (let i = 0; i < validTargets.length; i++) {
-        const num = validTargets[i];
-        const targetJid = `${num}@s.whatsapp.net`;
-        try {
-            if (qMedia && qType === 'imageMessage') {
-                await client.sendMessage(targetJid, {
-                    image: qMedia,
-                    caption: messageText || q.text || ''
-                });
-            } else if (qMedia && qType === 'videoMessage') {
-                await client.sendMessage(targetJid, {
-                    video: qMedia,
-                    caption: messageText || q.text || ''
-                });
-            } else if (qMedia && qType === 'documentMessage') {
-                await client.sendMessage(targetJid, {
-                    document: qMedia,
-                    mimetype: q.msg?.mimetype || 'application/octet-stream',
-                    fileName: q.msg?.fileName || 'document',
-                    caption: messageText || q.text || ''
-                });
-            } else if (qMedia && qType === 'stickerMessage') {
-                await client.sendMessage(targetJid, { sticker: qMedia });
-                if (messageText) {
-                    await client.sendMessage(targetJid, { text: messageText });
-                }
-            } else {
-                await client.sendMessage(targetJid, {
-                    text: messageText
-                });
-            }
-            success++;
-        } catch (err) {
-            console.error(`[MultiSend Error: ${num}]`, err.message);
-            failed++;
-        }
-
-        const doneSend = i + 1;
-        const remainCount = validTargets.length - doneSend;
-        if (remainCount > 0 && (doneSend % PROGRESS_EVERY === 0)) {
-            await reply(tu('multisend.progress_send', { done: doneSend, total: validTargets.length, remain: Math.ceil((remainCount * SEND_DELAY) / 1000) }));
-        }
-        await delay(SEND_DELAY); // Jeda 5 detik per nomor (anti spam)
-    }
-
-    let reportTxt = tu('multisend.report_header') + '\n\n';
-    reportTxt += tu('multisend.report_total', { total: cleaned.length, unique: uniqueNumbers.length }) + '\n';
-    reportTxt += tu('multisend.report_registered', { n: validTargets.length }) + '\n';
-    reportTxt += tu('multisend.report_success', { n: success }) + '\n';
-    if (failed > 0) reportTxt += tu('multisend.report_failed', { n: failed }) + '\n';
-    if (duplicates.length > 0) reportTxt += tu('multisend.report_duplicates', { n: duplicates.length }) + '\n';
-    const elapsed = Math.round((Date.now() - startedAt) / 1000);
-    reportTxt += tu('multisend.report_duration', { elapsed, delay: SEND_DELAY / 1000 }) + '\n';
-
-    if (duplicates.length > 0) {
-        reportTxt += '\n' + tu('multisend.report_duplicates_header') + '\n';
-        duplicates.forEach((d, idx) => {
-            reportTxt += tu('multisend.report_duplicates_row', { i: idx + 1, num: d.num, count: d.count }) + '\n';
+  for (let i = 0; i < validTargets.length; i++) {
+    const num = validTargets[i];
+    const targetJid = `${num}@s.whatsapp.net`;
+    try {
+      if (qMedia && qType === 'imageMessage') {
+        await client.sendMessage(targetJid, {
+          image: qMedia,
+          caption: messageText || q.text || ''
         });
-    }
-
-    if (notRegistered.length > 0) {
-        reportTxt += '\n' + tu('multisend.report_unregistered_header', { n: notRegistered.length }) + '\n';
-        notRegistered.forEach((no, idx) => {
-            reportTxt += tu('multisend.report_unregistered_row', { i: idx + 1, num: no }) + '\n';
+      } else if (qMedia && qType === 'videoMessage') {
+        await client.sendMessage(targetJid, {
+          video: qMedia,
+          caption: messageText || q.text || ''
         });
+      } else if (qMedia && qType === 'documentMessage') {
+        await client.sendMessage(targetJid, {
+          document: qMedia,
+          mimetype: q.msg?.mimetype || 'application/octet-stream',
+          fileName: q.msg?.fileName || 'document',
+          caption: messageText || q.text || ''
+        });
+      } else if (qMedia && qType === 'stickerMessage') {
+        await client.sendMessage(targetJid, { sticker: qMedia });
+        if (messageText) {
+          await client.sendMessage(targetJid, { text: messageText });
+        }
+      } else {
+        await client.sendMessage(targetJid, {
+          text: messageText
+        });
+      }
+      success++;
+    } catch (err) {
+      console.error(`[MultiSend Error: ${num}]`, err.message);
+      failed++;
     }
 
-    await reply(reportTxt.trim());
+    const doneSend = i + 1;
+    const remainCount = validTargets.length - doneSend;
+    if (remainCount > 0 && doneSend % PROGRESS_EVERY === 0) {
+      await reply(
+        tu('multisend.progress_send', {
+          done: doneSend,
+          total: validTargets.length,
+          remain: Math.ceil((remainCount * SEND_DELAY) / 1000)
+        })
+      );
+    }
+    await delay(SEND_DELAY); // Jeda 5 detik per nomor (anti spam)
+  }
+
+  let reportTxt = tu('multisend.report_header') + '\n\n';
+  reportTxt +=
+    tu('multisend.report_total', { total: cleaned.length, unique: uniqueNumbers.length }) + '\n';
+  reportTxt += tu('multisend.report_registered', { n: validTargets.length }) + '\n';
+  reportTxt += tu('multisend.report_success', { n: success }) + '\n';
+  if (failed > 0) reportTxt += tu('multisend.report_failed', { n: failed }) + '\n';
+  if (duplicates.length > 0)
+    reportTxt += tu('multisend.report_duplicates', { n: duplicates.length }) + '\n';
+  const elapsed = Math.round((Date.now() - startedAt) / 1000);
+  reportTxt += tu('multisend.report_duration', { elapsed, delay: SEND_DELAY / 1000 }) + '\n';
+
+  if (duplicates.length > 0) {
+    reportTxt += '\n' + tu('multisend.report_duplicates_header') + '\n';
+    duplicates.forEach((d, idx) => {
+      reportTxt +=
+        tu('multisend.report_duplicates_row', { i: idx + 1, num: d.num, count: d.count }) + '\n';
+    });
+  }
+
+  if (notRegistered.length > 0) {
+    reportTxt +=
+      '\n' + tu('multisend.report_unregistered_header', { n: notRegistered.length }) + '\n';
+    notRegistered.forEach((no, idx) => {
+      reportTxt += tu('multisend.report_unregistered_row', { i: idx + 1, num: no }) + '\n';
+    });
+  }
+
+  await reply(reportTxt.trim());
 };
 
 handler.command = ['pinjol', 'multisend', 'kirimpesan', 'sendto'];
 handler.help = ['multisend <nomor> <teks>'];
 handler.tags = ['owner'];
-handler.desc = 'Mengirim pesan/reply media ke daftar nomor (maks 20 nomor) dengan validasi akun WhatsApp';
+handler.desc =
+  'Mengirim pesan/reply media ke daftar nomor (maks 20 nomor) dengan validasi akun WhatsApp';
 handler.owner = true;
 export default handler;

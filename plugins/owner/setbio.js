@@ -1,15 +1,15 @@
 const handler = async (m, { client, text, reply, tu }) => {
-    const statusText = text ? text.trim() : '';
-    if (!statusText) {
-        return reply(tu('setbio.no_text'));
-    }
+  const statusText = text ? text.trim() : '';
+  if (!statusText) {
+    return reply(tu('setbio.no_text'));
+  }
 
-    if (statusText.length > 139) {
-        return reply(tu('setbio.too_long'));
-    }
+  if (statusText.length > 139) {
+    return reply(tu('setbio.too_long'));
+  }
 
-    await client.profile.setStatus(statusText);
-    return reply(tu('setbio.success', { bio: statusText }));
+  await client.profile.setStatus(statusText);
+  return reply(tu('setbio.success', { bio: statusText }));
 };
 
 handler.help = ['setbio <teks>'];

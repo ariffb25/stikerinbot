@@ -9,58 +9,62 @@ import Crypto from 'crypto';
  * sesuai format native yang diharapkan oleh protokol WhatsApp.
  */
 async function toSquareJpeg(buffer) {
-    const randomName = Crypto.randomBytes(6).readUIntLE(0, 6).toString(36);
-    const tmpIn = path.join(tmpdir(), `${randomName}_pp_in`);
-    const tmpOut = path.join(tmpdir(), `${randomName}_pp_out.jpg`);
+  const randomName = Crypto.randomBytes(6).readUIntLE(0, 6).toString(36);
+  const tmpIn = path.join(tmpdir(), `${randomName}_pp_in`);
+  const tmpOut = path.join(tmpdir(), `${randomName}_pp_out.jpg`);
 
-    fs.writeFileSync(tmpIn, buffer);
-    const ffmpegCmd = `ffmpeg -v error -y -i "${tmpIn}" -vf "scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2:color=black" -q:v 2 "${tmpOut}"`;
+  fs.writeFileSync(tmpIn, buffer);
+  const ffmpegCmd = `ffmpeg -v error -y -i "${tmpIn}" -vf "scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2:color=black" -q:v 2 "${tmpOut}"`;
 
+  try {
+    await new Promise((resolve, reject) => {
+      exec(ffmpegCmd, (error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+    return fs.readFileSync(tmpOut);
+  } finally {
     try {
-        await new Promise((resolve, reject) => {
-            exec(ffmpegCmd, (error) => {
-                if (error) reject(error);
-                else resolve();
-            });
-        });
-        return fs.readFileSync(tmpOut);
-    } finally {
-        try { if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn); } catch (_) {}
-        try { if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut); } catch (_) {}
-    }
+      if (fs.existsSync(tmpIn)) fs.unlinkSync(tmpIn);
+    } catch (_) {}
+    try {
+      if (fs.existsSync(tmpOut)) fs.unlinkSync(tmpOut);
+    } catch (_) {}
+  }
 }
 
 const handler = async (m, { client, command, reply, tu }) => {
-    const cmd = (command || '').toLowerCase();
+  const cmd = (command || '').toLowerCase();
 
-    if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
-            await client.profile.deleteProfilePicture();
-            return reply(tu('setpp.deleted'));
-        }
+  if (cmd === 'delpp' || cmd === 'delppbot' || cmd === 'hapuspp' || cmd === 'hapusppbot') {
+    await client.profile.deleteProfilePicture();
+    return reply(tu('setpp.deleted'));
+  }
 
-        // setpp
-        const targetMsg = m.quoted ? m.quoted : m;
-        const mtype = targetMsg.mtype || '';
-        const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
+  // setpp
+  const targetMsg = m.quoted ? m.quoted : m;
+  const mtype = targetMsg.mtype || '';
+  const isImage = mtype === 'imageMessage' || targetMsg.msg?.mimetype?.startsWith('image/');
 
-        if (!isImage) {
-            return reply(tu('setpp.no_image'));
-        }
+  if (!isImage) {
+    return reply(tu('setpp.no_image'));
+  }
 
-        await reply(tu('setpp.processing'));
+  let mediaBuf = await targetMsg.download();
 
-        let mediaBuf = await targetMsg.download();
+  if (!mediaBuf || !mediaBuf.length) {
+    return reply(tu('setpp.empty_buffer'));
+  }
 
-        if (!mediaBuf || !mediaBuf.length) {
-            return reply(tu('setpp.empty_buffer'));
-        }
+  const jpegBuf = await toSquareJpeg(mediaBuf);
+  const picId = await client.profile.setProfilePicture(new Uint8Array(jpegBuf));
 
-        const jpegBuf = await toSquareJpeg(mediaBuf);
-        const picId = await client.profile.setProfilePicture(new Uint8Array(jpegBuf));
-
-        return reply(tu('setpp.success', {
-            pic_id: picId ? tu('setpp.pic_id_suffix', { id: picId }) : ''
-        }));
+  return reply(
+    tu('setpp.success', {
+      pic_id: picId ? tu('setpp.pic_id_suffix', { id: picId }) : ''
+    })
+  );
 };
 
 handler.help = ['setpp', 'delpp'];

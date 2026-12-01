@@ -1,38 +1,48 @@
 import { resolvePhoneNumberFromMsg } from '../../lib/lid_helper.js';
-import { normalizePhone as cleanPhone } from '../../lib/group_utils.js';
+import { normalizePhone, resolveTarget, numFromJid } from '../../lib/group_utils.js';
 
-const handler = async (m, { client, from, text, args, isOwner, reply, tu }) => {
-    if (!isOwner) return reply(tu('owner.only'));
+const handler = async (m, { client, text, args, isOwner, reply, tu }) => {
+  if (!isOwner) return reply(tu('owner.only'));
 
-    let targetNum = '';
+  // Nomor eksplisit di argumen menang atas mention/reply (aksi destruktif).
+  const rawInput = (args.join(' ') || text || '').trim();
+  let targetNum = rawInput ? normalizePhone(rawInput) : '';
+  if (!targetNum) {
+    const targetJid = resolveTarget(m, '');
+    targetNum = targetJid ? numFromJid(targetJid) : '';
+  }
+  if (!targetNum && m.quoted) {
+    targetNum =
+      resolvePhoneNumberFromMsg(m.quoted.key ? { key: m.quoted.key } : null, client) || '';
+  }
 
-    if (m.quoted) {
-        targetNum = cleanPhone(m.quoted.sender);
-        if (!targetNum || targetNum.startsWith('1507') || targetNum.length > 15) {
-            targetNum = m.quoted.senderNumber || '';
-        }
-        if (!targetNum || targetNum.length > 15) {
-            targetNum = resolvePhoneNumberFromMsg(m.quoted.key ? { key: m.quoted.key } : null, client) || '';
-        }
-    } else if (text) {
-        targetNum = cleanPhone(text);
-    }
+  if (
+    !targetNum ||
+    targetNum.length < 10 ||
+    targetNum.length > 15 ||
+    targetNum.startsWith('1507')
+  ) {
+    return reply(tu('ban.no_target'));
+  }
 
-    if (!targetNum || targetNum.length < 10) {
-        return reply(tu('ban.no_target'));
-    }
+  const targetJidFinal = `${targetNum}@s.whatsapp.net`;
 
-    const targetJid = `${targetNum}@s.whatsapp.net`;
+  if (!global.db.data.users) global.db.data.users = {};
+  if (!global.db.data.users[targetJidFinal]) {
+    global.db.data.users[targetJidFinal] = {
+      name: targetNum,
+      limit: 20,
+      exp: 0,
+      level: 1,
+      premium: false,
+      banned: true
+    };
+  } else {
+    global.db.data.users[targetJidFinal].banned = true;
+  }
+  global.db.scheduleSave();
 
-    if (!global.db.data.users) global.db.data.users = {};
-    if (!global.db.data.users[targetJid]) {
-        global.db.data.users[targetJid] = { name: targetNum, limit: 20, exp: 0, level: 1, premium: false, banned: true };
-    } else {
-        global.db.data.users[targetJid].banned = true;
-    }
-    global.db.scheduleSave();
-
-    await reply(tu('ban.success', { num: targetNum }));
+  await reply(tu('ban.success', { num: targetNum }));
 };
 
 handler.command = ['ban', 'banned', 'banuser'];

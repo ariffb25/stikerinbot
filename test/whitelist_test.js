@@ -19,7 +19,8 @@ test('whitelist group bypasses self mode filter', async () => {
   expect(settings.whitelistGroups).toContain(testGroup);
 
   // Predikat produksi (index.js, jadibot_zapo.js memakai ini)
-  const evaluateAccess = (isOwner, isGroup, chat) => isAccessAllowed({ isOwner, isGroup, chat, settings });
+  const evaluateAccess = (isOwner, isGroup, chat) =>
+    isAccessAllowed({ isOwner, isGroup, chat, settings });
 
   // 1. Owner selalu boleh
   expect(evaluateAccess(true, true, nonWhitelistedGroup)).toBe(true);
