@@ -72,8 +72,9 @@ jobs:
               "$DEPLOY_USER@$DEPLOY_HOST" \
               "REPO_DIR='$REPO_DIR' TMUXP_CONFIG='$TMUXP_CONFIG' bash -s" <<'REMOTE'
           set -euo pipefail
-          # SSH non-interaktif tidak membaca .profile: bun tidak ada di PATH.
-          export PATH="$HOME/.bun/bin:$PATH"
+          # SSH non-interaktif tidak membaca .profile: bun dan tmuxp (pip --user)
+          # tidak ada di PATH.
+          export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
           cd "$REPO_DIR"
 
           # Sumber kebenaran adalah git, bukan isi disk VPS. Perubahan manual
