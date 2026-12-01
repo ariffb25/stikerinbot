@@ -1,0 +1,5 @@
+# EOL dinormalisasi ke LF untuk semua teks, di index maupun di worktree.
+# Tanpa ini, checkout Windows (core.autocrlf=true) menulis CRLF ke worktree dan
+# `prettier --check` (default endOfLine: lf) merah di 123 file — padahal isinya
+# identik. CI Linux tidak pernah melihatnya, jadi gate-nya jadi tidak jujur.
+* text=auto eol=lf

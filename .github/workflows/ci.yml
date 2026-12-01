@@ -6,6 +6,11 @@ name: CI
 #
 # Versi Bun diambil dari .bun-version supaya lokal dan CI memakai runtime yang
 # sama persis. Kalau mau naik versi, ubah satu file itu.
+#
+# Setiap `uses:` dipatok ke commit SHA, bukan tag: tag bisa ditulis ulang oleh
+# upstream (insiden tj-actions/changed-files 2025). Komentar di sebelahnya
+# menyebut versi manusianya, dan Dependabot ecosystem `github-actions` yang
+# menjaga pin tetap segar.
 on:
   push:
     branches: [main]
@@ -23,7 +28,8 @@ permissions:
   contents: read
 
 env:
-  # Test & smoke tidak boleh menyentuh db/ atau session_auth/ developer.
+  # Isolasi state. SESSION_DIR berlaku di job test (test/setup.js hanya menimpa
+  # DB_DIR). scripts/ci/smoke.js memaksa tmp/ sendiri dan tidak membaca env ini.
   DB_DIR: tmp/ci-db
   SESSION_DIR: tmp/ci-session
   BOT_LANG: id
@@ -34,18 +40,26 @@ jobs:
   lint:
     name: Lint & Format
     runs-on: ubuntu-latest
+    # Batas waktu eksplisit: default 360 menit. Gate yang menggantung membakar
+    # 6 jam runner sebelum siapa pun tahu ada yang salah.
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Token checkout tidak perlu tertinggal di .git/config: tidak ada step
+          # yang push, dan dependensi pihak ketiga tidak boleh bisa membacanya.
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Versi Bun ikut jadi kunci: cache paket berbeda antar versi runtime.
+          key: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -62,18 +76,24 @@ jobs:
   i18n:
     name: i18n Guard
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Token checkout tidak perlu tertinggal di .git/config: tidak ada step
+          # yang push, dan dependensi pihak ketiga tidak boleh bisa membacanya.
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Versi Bun ikut jadi kunci: cache paket berbeda antar versi runtime.
+          key: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -85,18 +105,24 @@ jobs:
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Token checkout tidak perlu tertinggal di .git/config: tidak ada step
+          # yang push, dan dependensi pihak ketiga tidak boleh bisa membacanya.
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Versi Bun ikut jadi kunci: cache paket berbeda antar versi runtime.
+          key: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -129,7 +155,7 @@ jobs:
 
       - name: Upload coverage + test report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
           path: |
@@ -142,18 +168,24 @@ jobs:
   smoke:
     name: Boot Smoke
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Token checkout tidak perlu tertinggal di .git/config: tidak ada step
+          # yang push, dan dependensi pihak ketiga tidak boleh bisa membacanya.
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Versi Bun ikut jadi kunci: cache paket berbeda antar versi runtime.
+          key: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -176,18 +208,24 @@ jobs:
   audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Token checkout tidak perlu tertinggal di .git/config: tidak ada step
+          # yang push, dan dependensi pihak ketiga tidak boleh bisa membacanya.
+          persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
+          # Versi Bun ikut jadi kunci: cache paket berbeda antar versi runtime.
+          key: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ hashFiles('.bun-version') }}-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -196,14 +234,42 @@ jobs:
       - name: Audit
         run: bun audit --audit-level=high
 
-  # ── 6. Gate agregat ────────────────────────────────────────────────────────
+  # ── 6. Workflow lint ───────────────────────────────────────────────────────
+  # YAML yang sah belum berarti ekspresinya benar. Salah nama konteks, salah
+  # fungsi, atau `needs:` yang menunjuk job tak ada baru ketahuan saat run
+  # gagal — actionlint menangkapnya sebelum push.
+  workflow-lint:
+    name: Workflow Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Biner rilis resmi, versi dipatok, checksum diverifikasi sebelum dieksekusi.
+      - name: Install actionlint
+        run: |
+          version=1.7.12
+          asset="actionlint_${version}_linux_amd64.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download/v${version}"
+          curl -fsSL -o "$asset" "${base}/${asset}"
+          curl -fsSL -o checksums.txt "${base}/actionlint_${version}_checksums.txt"
+          grep " ${asset}$" checksums.txt | sha256sum -c -
+          tar xf "$asset" actionlint
+
+      - name: actionlint
+        run: ./actionlint -color
+
+  # ── 7. Gate agregat ────────────────────────────────────────────────────────
   # Satu-satunya check yang perlu diwajibkan di branch protection: kalau ini
   # hijau, semua gate di atas hijau.
   ci-ok:
     name: CI OK
     if: always()
-    needs: [lint, i18n, test, smoke, audit]
+    needs: [lint, i18n, test, smoke, audit, workflow-lint]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Verify all gates passed
         env:
@@ -212,9 +278,10 @@ jobs:
           TEST: ${{ needs.test.result }}
           SMOKE: ${{ needs.smoke.result }}
           AUDIT: ${{ needs.audit.result }}
+          WFLINT: ${{ needs.workflow-lint.result }}
         run: |
-          printf 'lint=%s\ni18n=%s\ntest=%s\nsmoke=%s\naudit=%s\n' "$LINT" "$I18N" "$TEST" "$SMOKE" "$AUDIT"
-          for r in "$LINT" "$I18N" "$TEST" "$SMOKE" "$AUDIT"; do
+          printf 'lint=%s\ni18n=%s\ntest=%s\nsmoke=%s\naudit=%s\nworkflow-lint=%s\n' "$LINT" "$I18N" "$TEST" "$SMOKE" "$AUDIT" "$WFLINT"
+          for r in "$LINT" "$I18N" "$TEST" "$SMOKE" "$AUDIT" "$WFLINT"; do
             if [ "$r" != "success" ]; then
               echo "::error::Salah satu gate tidak hijau ($r) — merge diblokir."
               exit 1

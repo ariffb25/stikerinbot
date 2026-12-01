@@ -136,4 +136,6 @@ test('plugin reaction handles warning response as ⚠️ instead of ✅/❌', as
   expect(reactions).toContain('⚠️');
   expect(reactions).not.toContain('✅');
   expect(reactions).not.toContain('❌');
-});
+  // loadPlugins() meng-import 50 plugin dengan cache-bust; 2s sendirian, tapi
+  // di suite paralel pernah 6.6s. Timeout default 5s = flake.
+}, 20_000);

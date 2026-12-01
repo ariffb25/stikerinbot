@@ -15,9 +15,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Isolasi state: jangan sentuh db/ atau session_auth/ milik developer.
-process.env.DB_DIR = process.env.CI_DB_DIR || path.join('tmp', 'ci-db');
-process.env.SESSION_DIR = process.env.CI_SESSION_DIR || path.join('tmp', 'ci-session');
+// Isolasi state: apa pun isi .env developer, smoke tidak boleh menyentuh db/
+// atau session_auth/ produksi. Dipaksa, bukan "kalau tidak diset" — karena .env
+// sudah mengisi nilainya sebelum baris ini jalan.
+process.env.DB_DIR = path.join('tmp', 'ci-db');
+process.env.SESSION_DIR = path.join('tmp', 'ci-session');
 process.env.BOT_LANG = 'id';
 
 const ROOT = process.cwd();
@@ -113,7 +115,9 @@ for (const plugin of plugins) {
 
   // Metadata guard: tags harus sama dengan nama folder (konvensi repo).
   if (plugin.tags && Array.isArray(plugin.tags) && plugin.tags.length > 0) {
-    const folder = file.split('/')[0];
+    // relPath dari path.relative() memakai separator OS — di Windows `\`.
+    // Split pada keduanya, kalau tidak seluruh path dianggap nama folder.
+    const folder = file.split(/[\\/]/)[0];
     if (folder && !plugin.tags.includes(folder)) {
       errors.push(`${file}: handler.tags ${JSON.stringify(plugin.tags)} tidak memuat "${folder}"`);
     }
