@@ -23,6 +23,8 @@ import { startBannedExpiryScheduler } from './lib/banned_scheduler.js';
 import { evaluateAntiCall } from './lib/anti_call.js';
 import { messageCache } from './lib/message_cache.js';
 import { printMessageLog, logger } from './lib/logger.js';
+import { clearRestartBudget } from './lib/self_restart.js';
+import { clearPendingUpdate } from './lib/self_update.js';
 import { renderTerminalImage } from './lib/terminal_image.js';
 import { invalidateGroupCache } from './lib/group_utils.js';
 import { normalizeMentions } from './lib/mention.js';
@@ -394,6 +396,15 @@ async function connectToWhatsApp() {
       await loadPlugins();
       startPluginWatcher();
       startBannedExpiryScheduler(client);
+
+      // Bot terbukti hidup (connect + plugin load). Baru setelah ~1 menit stabil
+      // anggaran restart di-reset dan penanda update tertunda dihapus — kalau kode
+      // baru crash sebelum titik ini, `.update rollback` masih tahu harus ke mana.
+      setTimeout(() => {
+        clearRestartBudget();
+        clearPendingUpdate();
+      }, 60_000).unref?.();
+
       setTimeout(() => {
         restoreClonedSessions().catch(console.error);
         try {
