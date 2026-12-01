@@ -1,0 +1,114 @@
+name: Deploy
+
+# Deploy ke VPS hanya setelah CI di `main` hijau — bukan setelah merge saja.
+# `workflow_run` dipakai supaya deploy benar-benar menunggu run CI selesai,
+# bukan berjalan paralel dan berharap-harapan.
+#
+# Butuh 4 secret di Settings → Secrets and variables → Actions:
+#   DEPLOY_HOST        IP atau hostname VPS
+#   DEPLOY_USER        user SSH (contoh: ftwr)
+#   DEPLOY_SSH_KEY     private key (tanpa passphrase, khusus deploy)
+#   DEPLOY_KNOWN_HOSTS satu baris host key, ambil dengan: ssh-keyscan <host>
+# Selama secret belum ada, job ini skip — bukan merah.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # Deploy tidak boleh dibatalkan di tengah jalan: dua deploy bersamaan bisa
+  # meninggalkan VPS di commit setengah jadi. Antre, jangan potong.
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    # `workflow_run` jalan juga saat CI gagal — jangan deploy kalau merah.
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Level job, bukan level step: `if: env.X` di dalam step tidak melihat env
+    # step itu sendiri — hanya env yang diwarisi dari job.
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      REPO_DIR: /home/ftwr/stikerinbot
+      TMUXP_CONFIG: /home/ftwr/.config/tmuxp/bot-wa.yaml
+      SESSION: bot-wa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Secret dibaca lewat env, tidak pernah disisipkan langsung ke dalam
+      # skrip: nilai secret yang masuk `run:` tercetak di log kalau shell -x
+      # menyala, dan tidak ada cara mencabutnya kembali.
+      - name: Konfigurasi SSH
+        if: env.DEPLOY_HOST != ''
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy
+        if: env.DEPLOY_HOST != ''
+        run: |
+          ssh -i ~/.ssh/id_deploy \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "REPO_DIR='$REPO_DIR' TMUXP_CONFIG='$TMUXP_CONFIG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          # SSH non-interaktif tidak membaca .profile: bun tidak ada di PATH.
+          export PATH="$HOME/.bun/bin:$PATH"
+          cd "$REPO_DIR"
+
+          # Sumber kebenaran adalah git, bukan isi disk VPS. Perubahan manual
+          # di server (hotfix yang tidak pernah di-commit) hilang di sini —
+          # itu memang yang diinginkan: kalau tidak, deploy berikutnya
+          # menimpa perbaikannya tanpa jejak.
+          git fetch --prune origin
+          git reset --hard origin/main
+          bun install --frozen-lockfile
+
+          # tmuxp -y membunuh session lama lalu membuat ulang. `bun start` di
+          # pane baru otomatis jalan lagi, jadi tidak perlu send-keys.
+          tmuxp load -d -y "$TMUXP_CONFIG"
+          REMOTE
+
+      # Deploy yang "sukses" padahal prosesnya mati lebih buruk daripada deploy
+      # yang gagal: VPS diam-diam menjalankan commit lama.
+      - name: Verifikasi VPS di commit yang sama
+        if: env.DEPLOY_HOST != ''
+        env:
+          EXPECTED: ${{ github.sha }}
+        run: |
+          actual=$(ssh -i ~/.ssh/id_deploy \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "cd '$REPO_DIR' && git rev-parse HEAD && tmux has-session -t '$SESSION' && echo SESSION_OK")
+          echo "$actual"
+          echo "$actual" | grep -q "^$EXPECTED$" \
+            || { echo "::error::VPS tidak di commit $EXPECTED"; exit 1; }
+          echo "$actual" | grep -q SESSION_OK \
+            || { echo "::error::session tmux $SESSION tidak hidup"; exit 1; }
+
+      - name: Lewati (secret belum diset)
+        if: env.DEPLOY_HOST == ''
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: echo "::notice::DEPLOY_HOST kosong — deploy dilewati."
